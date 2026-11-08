@@ -1,0 +1,86 @@
+// The Saturation Curve panel: the curve graph, then color zones' controls for
+// it in darktable's order and wording: select by, process mode, mix and
+// interpolation method. Choosing another axis starts the curve over, as
+// darktable's select-by does (_reset_parameters). A drag writes the scope
+// live and commits on release, so one gesture is one undo step.
+//
+// It edits whatever useParamScope hands it: the photo's bag in the dock, a
+// mask's in the Masking panel's Adjust tab.
+
+import { SaturationGraph } from "./Graph";
+import {
+  DEFAULT_PARAMS,
+  INTERPOLATIONS,
+  MODES,
+  SELECT_BY,
+  STRENGTH_LIMIT,
+  defaultNodes,
+  type Interpolation,
+  type Mode,
+  type Params,
+  type SelectBy,
+} from "./model";
+import { bagPatch, readParams } from "./params";
+import { React, api } from "./rt";
+
+const SELECT_OPTIONS = [
+  { value: String(SELECT_BY.lightness), label: "Lightness" },
+  { value: String(SELECT_BY.chroma), label: "Chroma" },
+  { value: String(SELECT_BY.hue), label: "Hue" },
+];
+
+const MODE_OPTIONS = [
+  { value: String(MODES.smooth), label: "Smooth" },
+  { value: String(MODES.strong), label: "Strong" },
+];
+
+const INTERPOLATION_OPTIONS = [
+  { value: String(INTERPOLATIONS.cubic), label: "Cubic spline" },
+  { value: String(INTERPOLATIONS.centripetal), label: "Centripetal spline" },
+  { value: String(INTERPOLATIONS.monotone), label: "Monotonic spline" },
+];
+
+export function SaturationCurvePanel() {
+  const { Slider } = api.components;
+  const { Field, Select, Stack } = api.ui;
+  const scope = api.develop.useParamScope();
+  const p = readParams(scope.getParams());
+  const live = (): Params => readParams(scope.getParams());
+  const apply = (next: Params) => scope.setParams(bagPatch(next));
+  const commit = (what: string) => scope.commit(`Saturation Curve ${what}`);
+
+  const choice = (label: string, value: number, options: { value: string; label: string }[], pick: (v: number) => void) => (
+    <Field label={label}>
+      <Select ariaLabel={label} value={String(value)} options={options} onChange={(v) => pick(Number(v))} />
+    </Field>
+  );
+
+  return (
+    <Stack gap={6} style={{ padding: 8 }}>
+      <SaturationGraph />
+      {choice("Select by", p.selectBy, SELECT_OPTIONS, (v) => {
+        const selectBy = v as SelectBy;
+        apply({ ...DEFAULT_PARAMS, selectBy, nodes: defaultNodes(selectBy) });
+        commit("select by");
+      })}
+      {choice("Process mode", p.mode, MODE_OPTIONS, (v) => {
+        apply({ ...live(), mode: v as Mode });
+        commit("process mode");
+      })}
+      <Slider
+        label="Mix"
+        value={p.strength}
+        min={-STRENGTH_LIMIT}
+        max={STRENGTH_LIMIT}
+        step={1}
+        defaultValue={0}
+        onChange={(v) => apply({ ...live(), strength: v })}
+        onCommit={() => commit("mix")}
+      />
+      {choice("Interpolation method", p.interpolation, INTERPOLATION_OPTIONS, (v) => {
+        apply({ ...live(), interpolation: v as Interpolation });
+        commit("interpolation");
+      })}
+    </Stack>
+  );
+}
