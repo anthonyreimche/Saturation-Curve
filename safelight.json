@@ -1,7 +1,7 @@
 {
   "id": "saturation-curve",
   "name": "Saturation Curve",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A port of the saturation curve of darktable's color zones: raise or lower saturation along a curve over lightness, chroma or hue, smooth or strong, with a mix and three interpolation methods.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",

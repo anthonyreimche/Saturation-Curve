@@ -820,6 +820,7 @@ function We(e) {
 			direction: "right",
 			width: 268
 		},
+		modules: ["develop"],
 		onReset: Ue,
 		mask: {
 			component: De,

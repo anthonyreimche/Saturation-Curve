@@ -1,7 +1,7 @@
 {
   "name": "safelight-saturation-curve",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Saturation Curve extension for Safelight: a port of the saturation curve of darktable's color zones, selected by lightness, chroma or hue.",
   "type": "module",
   "scripts": {

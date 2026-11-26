@@ -33,6 +33,7 @@ export function activate(host: SafelightAPI): void {
     title: "Saturation Curve",
     component: SaturationCurvePanel,
     defaultDock: { module: "develop", direction: "right", width: 268 },
+    modules: ["develop"],
     onReset: reset,
     mask: { component: SaturationCurvePanel, owns: PARAM_KEYS.map(qualified) },
   });
