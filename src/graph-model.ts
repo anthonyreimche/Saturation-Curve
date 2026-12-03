@@ -1,6 +1,5 @@
-// The graph's pure geometry and background, after color zones' drawing area
-// (colorzones.c _area_draw_callback and _draw_background, at zoom 1): a 5 px
-// inset around the plot, and behind the curve a 64 × 36 grid of LCh cells
+// The graph's background, after color zones' drawing area (colorzones.c
+// _draw_background, at zoom 1): behind the curve a 64 × 36 grid of LCh cells
 // that shows what the saturation curve does along the chosen axis. Without a
 // picked colour darktable bases the cells on display sRGB (0, 0.3, 0.7), with
 // its default background saturation factor of 0.5.
@@ -15,38 +14,13 @@ import {
   type Vec3,
 } from "./model";
 
-/** DT_IOP_COLORZONES_INSET. */
-export const INSET = 5;
-/** The plot's height over its width. */
-export const PLOT_ASPECT = 0.6;
 /** DT_COLORZONES_CELLSI × DT_COLORZONES_CELLSJ. */
 export const CELLS_X = 64;
 export const CELLS_Y = 36;
 /** plugins/darkroom/colorzones/bg_sat_factor's default. */
 export const BG_SAT_FACTOR = 0.5;
 
-export interface PlotGeometry {
-  width: number;
-  height: number;
-  plotW: number;
-  plotH: number;
-}
-
-export function plotGeometry(width: number): PlotGeometry {
-  const plotW = Math.max(1, width - 2 * INSET);
-  const plotH = Math.round(plotW * PLOT_ASPECT);
-  return { width, height: plotH + 2 * INSET, plotW, plotH };
-}
-
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
-
-/** A pointer offset inside a box of `boxW` × `boxH` px, in curve units,
- *  clamped to the plot as darktable's motion handler clamps the mouse. */
-export function toPlot(boxW: number, boxH: number, px: number, py: number): { x: number; y: number } {
-  const w = Math.max(1, boxW - 2 * INSET);
-  const h = Math.max(1, boxH - 2 * INSET);
-  return { x: clamp01((px - INSET) / w), y: 1 - clamp01((py - INSET) / h) };
-}
 
 type Lch = Vec3;
 

@@ -13,15 +13,17 @@
 // clipped, which the same path reads as it is.
 //
 // The curve depends on the params alone, so its spline is solved on the CPU:
-// bagPatch writes the knots with their tangents (`knots`, x, y and tangent
-// each), and per pixel the shader only finds the piece the selector falls in
+// deriveUniforms solves the knots with their tangents (`knots`, x, y and
+// tangent each) from the params as the panel reads them, and per pixel the shader only finds the piece the selector falls in
 // and evaluates it as spline.ts splineFrom does. Solving the tangents per
 // pixel took local arrays written in nested loops, which Direct3D 11 (ANGLE)
-// failed to link. While every node sits on the centre line the branch is not
-// taken and the stage is a bit-exact no-op. Every constant is formatted from
-// the model's numbers, so the shader and the CPU reference cannot drift.
+// failed to link. While every node the shader reads sits on the centre line
+// the derived `active` flag is 0: the branch is not taken, the stage is a
+// bit-exact no-op, and core leaves it out of the program. Every constant is
+// formatted from the model's numbers, so the shader and the CPU reference
+// cannot drift.
 
-import type { GlslType, ProcessingStageContribution, UniformDeclaration } from "./safelight";
+import type { GlslType, ProcessingStageContribution, UniformDeclaration, UniformValue } from "./safelight";
 import {
   D50_WHITE,
   DEFAULT_PARAMS,
@@ -36,7 +38,7 @@ import {
   TABLE_STRETCH,
   XYZ_D50_TO_SRGB,
 } from "./model";
-import { PARAM_KEYS, STAGE_ID, bagPatch, qualified, type ParamKey } from "./params";
+import { PARAM_KEYS, STAGE_ID, bagPatch, qualified, readParams, solvedKnots, type ParamKey } from "./params";
 
 /** A GLSL float literal at full single precision, always with a decimal point
  *  (GLSL ES never promotes an integer literal to float). */
@@ -62,8 +64,8 @@ const STRONG_C = glslLiteral(1 / (128 * Math.SQRT2));
 
 // Helpers take everything as arguments, so a mask's copy of the stage shares
 // them. The host rewrites the uniform keys (selectBy, mode, strength,
-// interpolation, count, nodes, knots) at identifier boundaries here and in
-// the inline block, so no local or parameter uses one of those names.
+// interpolation, count, nodes, knots, active) at identifier boundaries here
+// and in the inline block, so no local or parameter uses one of those names.
 const HELPERS = `
 vec3 scDecode(vec3 y) {
   vec3 a = abs(y);
@@ -91,14 +93,6 @@ vec3 scRgb(vec3 lab) {
   float fx = lab.y / 500.0 + fy;
   float fz = fy - lab.z / 200.0;
   return toRgb * (vec3(scFInv(fx), scFInv(fy), scFInv(fz)) * ${WHITE});
-}
-
-bool scIdle(vec2 pts[${N}], int n) {
-  for (int i = 0; i < ${N}; i++) {
-    if (i >= n) break;
-    if (pts[i].y != 0.5) return false;
-  }
-  return true;
 }
 
 // The selector process_v3 (smooth) or process_v1 (strong) reads the curve at.
@@ -138,8 +132,8 @@ float scTable(float y) {
 // parameter would be a local copy indexed that way.
 const INLINE = `
 {
-  int scN = clamp(count, 1, ${N});
-  if (!scIdle(nodes, scN)) {
+  if (active != 0) {
+    int scN = clamp(count, 1, ${N});
     vec3 scPix = scLab(scDecode(c));
     float scV = clamp(scSelect(scPix, selectBy, mode) * ${STRETCH}, 0.0, 1.0);
     bool scWrap = selectBy == ${SELECT_BY.hue};
@@ -181,7 +175,7 @@ const RANGES: Partial<Record<ParamKey, { min: number; max: number; step?: number
 };
 
 /** The array uniforms, MAX_NODES long, and their element types. */
-const ARRAYS: Partial<Record<ParamKey, GlslType>> = { nodes: "vec2", knots: "vec3" };
+const ARRAYS: Partial<Record<ParamKey, GlslType>> = { nodes: "vec2" };
 
 const LABELS: Record<ParamKey, string> = {
   selectBy: "select by",
@@ -190,12 +184,11 @@ const LABELS: Record<ParamKey, string> = {
   interpolation: "interpolation method",
   count: "nodes",
   nodes: "curve",
-  knots: "solved curve",
 };
 
 function uniforms(): UniformDeclaration[] {
   const defaults = bagPatch(DEFAULT_PARAMS);
-  return PARAM_KEYS.map((key) => {
+  const params = PARAM_KEYS.map((key): UniformDeclaration => {
     const value = defaults[qualified(key)];
     const range = RANGES[key];
     const element = ARRAYS[key];
@@ -203,6 +196,31 @@ function uniforms(): UniformDeclaration[] {
       ? { key, glslType: element, length: MAX_NODES, default: value, label: LABELS[key] }
       : { key, glslType: key === "strength" ? "float" : "int", default: value, label: LABELS[key], ...(range ? { range } : {}) };
   });
+  return [
+    ...params,
+    { key: "knots", glslType: "vec3", length: MAX_NODES, default: solvedKnots(DEFAULT_PARAMS), derived: true },
+    // Defaults to 1 so a failed derive draws the curve rather than dropping it.
+    { key: "active", glslType: "int", default: 1, derived: true },
+  ];
+}
+
+/** 1 while a node the shader reads leaves the centre line, 0 at rest. The
+ *  count is clamped as the shader clamps it (rounded up, so a fractional count
+ *  never hides a node) and each y compared in single precision, as bound. */
+export function deriveActive(values: Readonly<Record<string, UniformValue>>): Record<string, UniformValue> {
+  const { count, nodes } = values;
+  if (typeof count !== "number" || !Array.isArray(nodes)) return { active: 1 };
+  const n = Number.isFinite(count) ? Math.min(MAX_NODES, Math.max(1, Math.ceil(count))) : MAX_NODES;
+  for (let k = 0; k < n; k++) if (Math.fround(nodes[2 * k + 1] ?? 0) !== 0.5) return { active: 1 };
+  return { active: 0 };
+}
+
+/** The knots solved from the params as readParams reads them, so an out-of-range
+ *  value stored by an older version renders as the panel shows it, and the
+ *  active flag. `values` are keyed by uniform key; readParams takes the bag's. */
+function deriveUniforms(values: Readonly<Record<string, UniformValue>>): Record<string, UniformValue> {
+  const bag = Object.fromEntries(PARAM_KEYS.map((key) => [qualified(key), values[key]]));
+  return { knots: solvedKnots(readParams(bag)), ...deriveActive(values) };
 }
 
 export function saturationStage(): ProcessingStageContribution {
@@ -214,6 +232,8 @@ export function saturationStage(): ProcessingStageContribution {
     glsl: INLINE,
     helpers: HELPERS,
     uniforms: uniforms(),
+    deriveUniforms,
+    dormantWhen: { active: 0 },
     presetScope: "global",
     // A mask's copy runs at the defaults until one of its nodes moves, so the
     // gate keeps an untouched mask bit-exact too.

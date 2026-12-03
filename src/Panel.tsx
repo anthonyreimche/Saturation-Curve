@@ -15,6 +15,7 @@ import {
   SELECT_BY,
   STRENGTH_LIMIT,
   defaultNodes,
+  snapStrength,
   type Interpolation,
   type Mode,
   type Params,
@@ -55,10 +56,12 @@ export function SaturationCurvePanel() {
     </Field>
   );
 
+  // A mask's copy sits in the mask card, which insets its body already.
   return (
-    <Stack gap={6} style={{ padding: 8 }}>
+    <Stack gap={6} style={scope.maskId === null ? { padding: 12 } : undefined}>
       <SaturationGraph />
       {choice("Select by", p.selectBy, SELECT_OPTIONS, (v) => {
+        if (v === p.selectBy) return;
         const selectBy = v as SelectBy;
         apply({ ...DEFAULT_PARAMS, selectBy, nodes: defaultNodes(selectBy) });
         commit("select by");
@@ -69,7 +72,7 @@ export function SaturationCurvePanel() {
       })}
       <Slider
         label="Mix"
-        value={p.strength}
+        value={snapStrength(p.strength)}
         min={-STRENGTH_LIMIT}
         max={STRENGTH_LIMIT}
         step={1}

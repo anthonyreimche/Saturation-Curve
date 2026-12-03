@@ -31,6 +31,11 @@ export const MAX_NODES = 20;
 /** darktable's "mix" range, in %. */
 export const STRENGTH_LIMIT = 200;
 
+/** The mix on its slider's track: ±STRENGTH_LIMIT, whole percents. Core's
+ *  Slider passes a typed value through unclamped and unrounded. */
+export const snapStrength = (strength: number): number =>
+  Math.min(STRENGTH_LIMIT, Math.max(-STRENGTH_LIMIT, Math.round(strength)));
+
 export interface CurveNode {
   x: number;
   y: number;

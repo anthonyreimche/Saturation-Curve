@@ -4,11 +4,11 @@
 // wrong type or out of range reads as its default, key by key, as the GPU
 // binds it, so the panel and the shader always see the same curve.
 //
-// Beside them, `knots` holds the curve's spline solved from those params, as
-// a vec3[20] of x, y and tangent. The shader only evaluates it: Direct3D 11
-// can't link the tangent solvers per pixel. It is never read back; every
-// writer goes through bagPatch, so presets, copy and paste and masks carry
-// knots that match the params beside them.
+// The curve's spline solved from those params, a vec3[20] of x, y and
+// tangent, is the stage's derived `knots` uniform: the shader only evaluates
+// it, as Direct3D 11 can't link the tangent solvers per pixel. It is solved
+// from the params as readParams reads them, so the curve rendered is the one
+// the panel shows, whatever an older version stored.
 
 import {
   DEFAULT_PARAMS,
@@ -16,8 +16,8 @@ import {
   MAX_NODES,
   MODES,
   SELECT_BY,
-  STRENGTH_LIMIT,
   curveKnots,
+  snapStrength,
   type CurveNode,
   type Params,
 } from "./model";
@@ -26,7 +26,7 @@ import type { SplineKnots } from "./spline";
 export const EXT_ID = "saturation-curve";
 export const STAGE_ID = `${EXT_ID}.lab`;
 
-export const PARAM_KEYS = ["selectBy", "mode", "strength", "interpolation", "count", "nodes", "knots"] as const;
+export const PARAM_KEYS = ["selectBy", "mode", "strength", "interpolation", "count", "nodes"] as const;
 export type ParamKey = (typeof PARAM_KEYS)[number];
 
 export const qualified = (key: ParamKey): string => `${STAGE_ID}.${key}`;
@@ -44,11 +44,10 @@ export function flattenNodes(nodes: readonly CurveNode[]): number[] {
 }
 
 /** The solved knots as the uniform holds them: x, y, tangent triples, the last
- *  repeated through the unused ones. An edit saved by 1.0.0 has no knots, so the
- *  shader reads the declared default with the edit's own node count; repeated,
- *  the flat default's last knot keeps that curve flat, where zeros would read as
- *  knots at 0. */
-export function flattenKnots({ x, y, dy }: SplineKnots): number[] {
+ *  repeated through the unused ones. A failed derive draws the declared default
+ *  with the edit's own node count; repeated, the flat default's last knot keeps
+ *  that curve flat, where zeros would read as knots at 0. */
+function flattenKnots({ x, y, dy }: SplineKnots): number[] {
   const out = new Array<number>(3 * MAX_NODES).fill(0);
   const last = Math.min(x.length, MAX_NODES) - 1;
   for (let k = 0; k < MAX_NODES; k++) {
@@ -60,15 +59,16 @@ export function flattenKnots({ x, y, dy }: SplineKnots): number[] {
   return out;
 }
 
+export const solvedKnots = (p: Params): number[] => flattenKnots(curveKnots(p));
+
 export function bagPatch(p: Params): Record<string, BagValue> {
   return {
     [qualified("selectBy")]: p.selectBy,
     [qualified("mode")]: p.mode,
-    [qualified("strength")]: p.strength,
+    [qualified("strength")]: snapStrength(p.strength),
     [qualified("interpolation")]: p.interpolation,
     [qualified("count")]: Math.min(p.nodes.length, MAX_NODES),
     [qualified("nodes")]: flattenNodes(p.nodes),
-    [qualified("knots")]: flattenKnots(curveKnots(p)),
   };
 }
 
@@ -94,10 +94,7 @@ export function readParams(bag: Readonly<Record<string, unknown>>): Params {
   return {
     selectBy: readChoice(bag[qualified("selectBy")], SELECT_BY, DEFAULT_PARAMS.selectBy),
     mode: readChoice(bag[qualified("mode")], MODES, DEFAULT_PARAMS.mode),
-    strength:
-      typeof strength === "number" && Number.isFinite(strength)
-        ? Math.min(STRENGTH_LIMIT, Math.max(-STRENGTH_LIMIT, strength))
-        : DEFAULT_PARAMS.strength,
+    strength: typeof strength === "number" && Number.isFinite(strength) ? snapStrength(strength) : DEFAULT_PARAMS.strength,
     interpolation: readChoice(bag[qualified("interpolation")], INTERPOLATIONS, DEFAULT_PARAMS.interpolation),
     nodes,
   };

@@ -1,11 +1,12 @@
 // The param-bag contract: darktable's saturation-curve params under the
-// stage's qualified keys, the nodes as a fixed vec2[20] uniform with a count,
-// and the spline solved from them as a vec3[20]. A value of the wrong type or
-// out of range reads as its default, key by key, as the GPU binds it.
+// stage's qualified keys, the nodes as a fixed vec2[20] uniform with a count.
+// A value of the wrong type or out of range reads as its default, key by key,
+// as the GPU binds it. The spline solved from them, a vec3[20], is never
+// stored: the stage derives it from the params as read here.
 
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS, INTERPOLATIONS, MAX_NODES, MODES, SELECT_BY, strengthen, type Params } from "../src/model";
-import { PARAM_KEYS, STAGE_ID, bagPatch, qualified, readParams, resetPatch } from "../src/params";
+import { PARAM_KEYS, STAGE_ID, bagPatch, qualified, readParams, resetPatch, solvedKnots } from "../src/params";
 import { splineKnots } from "../src/spline";
 
 const edited: Params = {
@@ -21,6 +22,21 @@ const edited: Params = {
 };
 
 describe("bagPatch", () => {
+  // Core's Slider passes a typed value through as it is; the bag holds what the
+  // mix's step-1, ±200 track can show.
+  it("clamps the mix to ±200 and rounds it to a whole percent", () => {
+    for (const [typed, stored] of [[999, 200], [-999, -200], [37.6, 38], [-12.4, -12]] as const) {
+      expect(bagPatch({ ...edited, strength: typed })[qualified("strength")]).toBe(stored);
+    }
+  });
+
+  // Stored knots went stale beside a mix the field could not show (1.0.2 kept
+  // -999 with its knots); the stage derives them instead.
+  it("stores no knots", () => {
+    expect(PARAM_KEYS).not.toContain("knots");
+    expect(Object.keys(bagPatch(edited))).not.toContain(`${STAGE_ID}.knots`);
+  });
+
   it("writes every key under the stage id", () => {
     const patch = bagPatch(DEFAULT_PARAMS);
     expect(Object.keys(patch).sort()).toEqual(PARAM_KEYS.map(qualified).sort());
@@ -36,9 +52,12 @@ describe("bagPatch", () => {
     expect(patch[qualified("count")]).toBe(3);
   });
 
+});
+
+describe("solvedKnots", () => {
   // The shader only evaluates the curve: the knots it reads must be the ones
   // the CPU curve is built from, the mix applied and, by hue, wrapped and sorted.
-  it("writes the solved knots, x, y and tangent each, for every interpolation, open and periodic", () => {
+  it("solves the knots, x, y and tangent each, for every interpolation, open and periodic", () => {
     const sets: Record<string, Params["nodes"]> = {
       open: edited.nodes,
       periodic: [
@@ -61,22 +80,22 @@ describe("bagPatch", () => {
           const i = Math.min(k, last);
           return [solved.x[i], solved.y[i], solved.dy[i]];
         }).flat();
-        expect(bagPatch(p)[qualified("knots")], `${shape}, interpolation ${interpolation}`).toEqual(expected);
+        expect(solvedKnots(p), `${shape}, interpolation ${interpolation}`).toEqual(expected);
       }
     }
   });
 
   it("wraps hue's knots into [0, 1) and sorts them", () => {
     const p: Params = { ...DEFAULT_PARAMS, nodes: [{ x: 0.25, y: 0.7 }, { x: 0.5, y: 0.4 }, { x: 1, y: 0.6 }] };
-    const knots = bagPatch(p)[qualified("knots")] as number[];
+    const knots = solvedKnots(p);
     expect([knots[0], knots[1], knots[3], knots[6]]).toEqual([0, 0.6, 0.25, 0.5]);
   });
 
-  // An edit saved by 1.0.0 has no knots, so the shader reads these defaults with
-  // the edit's own node count: past the second knot it must still find the flat
-  // curve's last knot, not zeros that would read as knots at 0.
-  it("writes flat knots at the defaults, the last repeated through every unused entry", () => {
-    const knots = bagPatch(DEFAULT_PARAMS)[qualified("knots")] as number[];
+  // The uniform's default, drawn when the derive fails, is read with the edit's
+  // own node count: past the second knot it must still find the flat curve's
+  // last knot, not zeros that would read as knots at 0.
+  it("solves flat knots at the defaults, the last repeated through every unused entry", () => {
+    const knots = solvedKnots(DEFAULT_PARAMS);
     expect(knots.slice(0, 6)).toEqual([0.25, 0.5, 0, 0.75, 0.5, 0]);
     for (let k = 2; k < MAX_NODES; k++) expect(knots.slice(3 * k, 3 * k + 3)).toEqual([0.75, 0.5, 0]);
   });
@@ -123,6 +142,13 @@ describe("readParams", () => {
   it("clamps the mix to darktable's ±200 %", () => {
     expect(readParams({ [qualified("strength")]: 900 }).strength).toBe(200);
     expect(readParams({ [qualified("strength")]: -900 }).strength).toBe(-200);
+  });
+
+  // The field shows the mix snapped to its step; the curve drawn and rendered
+  // must be the same one.
+  it("reads the mix as the field shows it, a whole percent", () => {
+    expect(readParams({ [qualified("strength")]: 37.6 }).strength).toBe(38);
+    expect(readParams({ [qualified("strength")]: -12.4 }).strength).toBe(-12);
   });
 });
 

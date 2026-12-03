@@ -4,16 +4,21 @@
 //
 // The photo's edit is a param bag in a zustand store, so a panel re-renders
 // when it changes. Reads fall back to the defaults of the registered stages'
-// uniforms, as Safelight's do. Core's Slider is a stub that keeps the props it
-// was last drawn with, so a test can drive a drag and its release. The UI kit
+// uniforms, as Safelight's do. Core's Slider and NodeCurveEditor are stubs
+// that keep the props they were last drawn with, so a test can drive a drag
+// and its release. The UI kit
 // pieces the panel uses are plain DOM (a <label>, a <select>), so Testing
-// Library can drive them. The develop store has only what the header's reset
+// Library can drive them; each Select also keeps its props, since a native
+// <select> fires no change when the chosen option is picked again and the
+// kit's dropdown does. The develop store has only what the header's reset
 // calls. `getParams` reads the bag as it is now, as the host's does, which a
 // drag faster than React's renders relies on.
 
 import * as React from "react";
 import { create } from "zustand";
 import type {
+  CurvePoint,
+  NodeCurveEditorProps,
   PanelContribution,
   ParamScope,
   ProcessingStageContribution,
@@ -30,7 +35,7 @@ type FakeMembers = Pick<
   SafelightAPI,
   "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage"
 > & {
-  components: Pick<SafelightAPI["components"], "Slider">;
+  components: Pick<SafelightAPI["components"], "Slider" | "NodeCurveEditor">;
   develop: Pick<SafelightAPI["develop"], "useParamScope">;
   ui: Pick<SafelightAPI["ui"], "Field" | "Select" | "Stack" | "tokens">;
   stores: Pick<SafelightAPI["stores"], "create" | "useDevelopStore">;
@@ -46,10 +51,16 @@ export interface Rig {
   commits: string[];
   /** The latest props of each slider drawn in `root`, in document order. */
   sliders(root: ParentNode): SliderProps[];
+  /** The latest props of the Select labelled `label`. */
+  select(label: string): SelectProps;
+  /** The latest props of the node-curve editor drawn last, or null. */
+  curveEditor(): NodeCurveEditorProps | null;
   /** The stage ids unregistered, in order. */
   unregistered: string[];
   /** Replaces the photo's bag from outside the panel, as an undo would. */
   replace(params: Record<string, unknown>): void;
+  /** Makes useParamScope answer as a mask's Adjust copy (an id) or the dock's (null). */
+  setMask(maskId: string | null): void;
 }
 
 export function fakeApi(initial: Record<string, unknown> = {}): Rig {
@@ -59,13 +70,16 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   const defaults = new Map<string, unknown>();
   const photo = create<{ params: Record<string, unknown> }>()(() => ({ params: { ...initial } }));
   const sliderProps = new Map<number, SliderProps>();
+  const selectProps = new Map<string, SelectProps>();
   const unregistered: string[] = [];
   let nextSlider = 0;
+  let curveEditorProps: NodeCurveEditorProps | null = null;
+  let maskId: string | null = null;
 
   function useParamScope(): ParamScope {
     const params = photo((s) => s.params);
     return {
-      maskId: null,
+      maskId,
       getParam: (key) => (key in params ? params[key] : defaults.get(key)),
       getParams: () => photo.getState().params,
       setParams: (patch) =>
@@ -82,6 +96,21 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     const id = React.useRef(nextSlider++).current;
     sliderProps.set(id, props);
     return React.createElement("div", { "data-slider": id }, `${props.label} ${props.value}`);
+  }
+
+  function Select(props: SelectProps) {
+    if (props.ariaLabel !== undefined) selectProps.set(props.ariaLabel, props);
+    return e(
+      "select",
+      { "aria-label": props.ariaLabel, value: props.value, onChange: (ev: React.ChangeEvent<HTMLSelectElement>) => props.onChange(ev.target.value) },
+      props.placeholder !== undefined ? e("option", { value: "" }, props.placeholder) : null,
+      ...(props.options ?? []).map((o) => e("option", { key: o.value, value: o.value }, o.label)),
+    );
+  }
+
+  function NodeCurveEditor(props: NodeCurveEditorProps<CurvePoint>) {
+    curveEditorProps = props;
+    return React.createElement("div", { role: "img", "aria-label": props.label });
   }
 
   // Only the two actions the header's reset uses.
@@ -102,9 +131,9 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       for (const u of c.uniforms) defaults.set(`${c.id}.${u.key}`, u.default);
     },
     unregisterProcessingStage: (id) => void unregistered.push(id),
-    components: { Slider },
+    components: { Slider, NodeCurveEditor },
     develop: { useParamScope },
-    ui: ui as unknown as FakeMembers["ui"],
+    ui: { ...ui, Select } as unknown as FakeMembers["ui"],
     stores: { create, useDevelopStore: developStore as unknown as SafelightAPI["stores"]["useDevelopStore"] },
   };
 
@@ -116,6 +145,13 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     commits,
     unregistered,
     replace: (params) => photo.setState({ params: { ...params } }),
+    setMask: (id) => void (maskId = id),
+    select: (label) => {
+      const props = selectProps.get(label);
+      if (!props) throw new Error(`no Select labelled ${label}`);
+      return props;
+    },
+    curveEditor: () => curveEditorProps,
     sliders: (root) =>
       [...root.querySelectorAll("[data-slider]")].map((el) => {
         const props = sliderProps.get(Number(el.getAttribute("data-slider")));
@@ -129,14 +165,7 @@ const e = React.createElement;
 
 const ui = {
   Field: (props: FieldProps) => e("label", null, props.label, props.children),
-  Select: (props: SelectProps) =>
-    e(
-      "select",
-      { "aria-label": props.ariaLabel, value: props.value, onChange: (ev: React.ChangeEvent<HTMLSelectElement>) => props.onChange(ev.target.value) },
-      props.placeholder !== undefined ? e("option", { value: "" }, props.placeholder) : null,
-      ...(props.options ?? []).map((o) => e("option", { key: o.value, value: o.value }, o.label)),
-    ),
-  Stack: (props: StackProps) => e("div", null, props.children),
+  Stack: (props: StackProps) => e("div", { style: props.style }, props.children),
   tokens: { textSecondary: "var(--color-text-secondary)" },
 };
 

@@ -1,38 +1,12 @@
-// The graph's geometry and its background: color zones' inset, the pointer
-// clamped to the plot, and the LCh cells behind the saturation curve.
+// The graph's background: the LCh cells behind the saturation curve.
 
 import { describe, expect, it } from "vitest";
-import {
-  BASE_LCH,
-  CELLS_X,
-  CELLS_Y,
-  INSET,
-  backgroundCells,
-  cellLch,
-  plotGeometry,
-  toPlot,
-} from "../src/graph-model";
+import { BASE_LCH, CELLS_X, CELLS_Y, backgroundCells, cellLch } from "../src/graph-model";
 import { SELECT_BY } from "../src/model";
 
 const rgbOf = (css: string): number[] => (css.match(/\d+/g) ?? []).map(Number);
 const spread = (css: string): number => Math.max(...rgbOf(css)) - Math.min(...rgbOf(css));
 const sum = (css: string): number => rgbOf(css).reduce((a, b) => a + b, 0);
-
-describe("plotGeometry and toPlot", () => {
-  it("keeps darktable's 5 px inset around the plot", () => {
-    expect(INSET).toBe(5);
-    const g = plotGeometry(210);
-    expect(g.plotW).toBe(200);
-    expect(g.height).toBe(g.plotH + 2 * INSET);
-  });
-
-  it("maps the plot's corners to the curve's and clamps outside them", () => {
-    expect(toPlot(210, 110, INSET, INSET)).toEqual({ x: 0, y: 1 });
-    expect(toPlot(210, 110, 205, 105)).toEqual({ x: 1, y: 0 });
-    expect(toPlot(210, 110, -40, 400)).toEqual({ x: 0, y: 0 });
-    expect(toPlot(210, 110, 105, 55)).toEqual({ x: 0.5, y: 0.5 });
-  });
-});
 
 describe("background", () => {
   it("is darktable's 64 × 36 grid", () => {
