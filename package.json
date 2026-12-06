@@ -1,7 +1,7 @@
 {
   "name": "safelight-saturation-curve",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Saturation Curve extension for Safelight: raise or lower saturation along a curve over lightness, chroma or hue.",
   "type": "module",
   "scripts": {

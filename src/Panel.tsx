@@ -23,6 +23,7 @@ import {
 } from "./model";
 import { bagPatch, readParams } from "./params";
 import { React, api } from "./rt";
+import { store } from "./store";
 
 const SELECT_OPTIONS = [
   { value: String(SELECT_BY.lightness), label: "Lightness" },
@@ -43,8 +44,16 @@ const INTERPOLATION_OPTIONS = [
 
 export function SaturationCurvePanel() {
   const { Slider } = api.components;
-  const { Field, Select, Stack } = api.ui;
+  const { Field, PickerButton, Select, Stack } = api.ui;
   const scope = api.develop.useParamScope();
+  const inMask = scope.maskId !== null;
+  const picking = store()((s) => s.picking);
+  const holdsPickDrag = api.develop.usePickDragHeld();
+  // Core lets go of the tool on Esc or when another extension takes it.
+  React.useEffect(() => {
+    if (picking && !holdsPickDrag) store().getState().setPicking(false);
+  }, [picking, holdsPickDrag]);
+  React.useEffect(() => (inMask ? undefined : () => store().getState().setPicking(false)), [inMask]);
   const p = readParams(scope.getParams());
   const live = (): Params => readParams(scope.getParams());
   const apply = (next: Params) => scope.setParams(bagPatch(next));
@@ -58,7 +67,14 @@ export function SaturationCurvePanel() {
 
   // A mask's copy sits in the mask card, which insets its body already.
   return (
-    <Stack gap={6} style={scope.maskId === null ? { padding: 12 } : undefined}>
+    <Stack gap={6} style={inMask ? undefined : { padding: 12 }}>
+      {inMask ? null : (
+        <PickerButton
+          active={picking}
+          title="Mark a colour from the image on the curve (Esc cancels)"
+          onClick={() => store().getState().setPicking(!picking)}
+        />
+      )}
       <SaturationGraph />
       {choice("Select by", p.selectBy, SELECT_OPTIONS, (v) => {
         if (v === p.selectBy) return;

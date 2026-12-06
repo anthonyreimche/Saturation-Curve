@@ -149,29 +149,38 @@ var _ = Object.freeze({
 	strength: 0,
 	interpolation: e.centripetal,
 	nodes: Object.freeze(g(p.hue).map((e) => Object.freeze(e)))
-}), v = (e, t) => e + (e - .5) * (t / 100), ee = (e) => e < 0 ? 0 : e > 1 ? 1 : e, te = 65536 / 65535;
-function y(e) {
+}), v = (e, t) => e + (e - .5) * (t / 100), y = (e) => e < 0 ? 0 : e > 1 ? 1 : e, ee = 65536 / 65535;
+function b(e) {
 	return u(e.nodes.map((t) => ({
 		x: t.x,
 		y: v(t.y, e.strength)
 	})), e.interpolation, e.selectBy === p.hue);
 }
-function ne(e) {
-	let t = d(y(e), e.selectBy === p.hue);
-	return (e) => ee(t(e));
+function te(e) {
+	let t = d(b(e), e.selectBy === p.hue);
+	return (e) => y(t(e));
 }
-function b(e) {
+var x = 2 * Math.PI;
+function ne(e, [t, n, r]) {
+	let i = Math.hypot(n, r);
+	if (e.mode === m.strong) {
+		let a = Math.atan2(r, n);
+		return y(e.selectBy === p.lightness ? t * .01 : e.selectBy === p.chroma ? i / (128 * Math.SQRT2) : a > 0 ? a / x : 1 - Math.abs(a) / x);
+	}
+	return e.selectBy === p.lightness ? Math.min(1, t / 100) : e.selectBy === p.chroma ? Math.min(1, i / 128) : (Math.atan2(r, n) + x) % x / x;
+}
+function S(e) {
 	return e < .04045 ? e / 12.92 : ((e + .055) / 1.055) ** 2.4;
 }
 function re(e) {
 	let t = Math.abs(e);
 	return Math.sign(e) * (t < .0031308 ? t * 12.92 : 1.055 * t ** (1 / 2.4) - .055);
 }
-var x = [
+var C = [
 	.9642,
 	1,
 	.8249
-], S = [
+], w = [
 	.4360747,
 	.3850649,
 	.1430804,
@@ -196,17 +205,17 @@ function ie(e) {
 		(t * a - n * i) / p
 	];
 }
-var C = ie(S), w = 216 / 24389, T = 24389 / 27, E = Math.cbrt(w);
-function D(e, t) {
+var ae = ie(w), T = 216 / 24389, E = 24389 / 27, D = Math.cbrt(T);
+function O(e, t) {
 	return [
 		e[0] * t[0] + e[1] * t[1] + e[2] * t[2],
 		e[3] * t[0] + e[4] * t[1] + e[5] * t[2],
 		e[6] * t[0] + e[7] * t[1] + e[8] * t[2]
 	];
 }
-var O = (e) => e > .008856451679035631 ? Math.cbrt(e) : (T * e + 16) / 116, k = (e) => e > E ? e * e * e : (116 * e - 16) / T;
-function ae(e) {
-	let t = D(S, e), n = O(t[0] / x[0]), r = O(t[1] / x[1]), i = O(t[2] / x[2]);
+var k = (e) => e > .008856451679035631 ? Math.cbrt(e) : (E * e + 16) / 116, A = (e) => e > D ? e * e * e : (116 * e - 16) / E;
+function j(e) {
+	let t = O(w, e), n = k(t[0] / C[0]), r = k(t[1] / C[1]), i = k(t[2] / C[2]);
 	return [
 		116 * r - 16,
 		500 * (n - r),
@@ -215,13 +224,13 @@ function ae(e) {
 }
 function oe([e, t, n]) {
 	let r = (e + 16) / 116, i = t / 500 + r, a = r - n / 200;
-	return D(C, [
-		k(i) * x[0],
-		k(r) * x[1],
-		k(a) * x[2]
+	return O(ae, [
+		A(i) * C[0],
+		A(r) * C[1],
+		A(a) * C[2]
 	]);
 }
-var A = .5, se = (e) => e < 0 ? 0 : e > 1 ? 1 : e;
+var M = .5, se = (e) => e < 0 ? 0 : e > 1 ? 1 : e;
 function ce([e, t, n]) {
 	let r = Math.atan2(n, t);
 	return [
@@ -230,20 +239,20 @@ function ce([e, t, n]) {
 		r > 0 ? r / (2 * Math.PI) : 1 - Math.abs(r) / (2 * Math.PI)
 	];
 }
-var j = ce(ae([
-	b(0),
-	b(.3),
-	b(.7)
+var N = ce(j([
+	S(0),
+	S(.3),
+	S(.7)
 ]));
 function le(e, t, n) {
-	let r = 128 * A * Math.SQRT2, i = 1 - (n - .5) / 35, a = (t + .5) / 63, o = t / 63, [s, c, l] = e === p.lightness ? [
+	let r = 128 * M * Math.SQRT2, i = 1 - (n - .5) / 35, a = (t + .5) / 63, o = t / 63, [s, c, l] = e === p.lightness ? [
 		100 * a,
 		r * .5,
-		j[2]
+		N[2]
 	] : e === p.chroma ? [
 		50,
-		j[1] * 2 * A * a,
-		j[2]
+		N[1] * 2 * M * a,
+		N[2]
 	] : [
 		50,
 		r * .5,
@@ -263,25 +272,25 @@ function ue(e) {
 	]), u = (e) => Math.round(se(re(e)) * 255);
 	return `rgb(${u(l[0])}, ${u(l[1])}, ${u(l[2])})`;
 }
-var M = /* @__PURE__ */ new Map();
+var P = /* @__PURE__ */ new Map();
 function de(e) {
-	let t = M.get(e);
+	let t = P.get(e);
 	if (t) return t;
 	let n = [];
 	for (let t = 0; t < 36; t++) for (let r = 0; r < 64; r++) n.push(ue(le(e, r, t)));
-	return M.set(e, n), n;
+	return P.set(e, n), n;
 }
 //#endregion
 //#region src/params.ts
-var N = "saturation-curve", P = `${N}.lab`, F = [
+var F = "saturation-curve", I = `${F}.lab`, L = [
 	"selectBy",
 	"mode",
 	"strength",
 	"interpolation",
 	"count",
 	"nodes"
-], I = (e) => `${P}.${e}`;
-function L(e) {
+], R = (e) => `${I}.${e}`;
+function z(e) {
 	let t = Array(40).fill(0);
 	return e.slice(0, 20).forEach((e, n) => {
 		t[2 * n] = e.x, t[2 * n + 1] = e.y;
@@ -295,79 +304,119 @@ function fe({ x: e, y: t, dy: n }) {
 	}
 	return r;
 }
-var R = (e) => fe(y(e));
-function z(e) {
+var B = (e) => fe(b(e));
+function V(e) {
 	return {
-		[I("selectBy")]: e.selectBy,
-		[I("mode")]: e.mode,
-		[I("strength")]: h(e.strength),
-		[I("interpolation")]: e.interpolation,
-		[I("count")]: Math.min(e.nodes.length, 20),
-		[I("nodes")]: L(e.nodes)
+		[R("selectBy")]: e.selectBy,
+		[R("mode")]: e.mode,
+		[R("strength")]: h(e.strength),
+		[R("interpolation")]: e.interpolation,
+		[R("count")]: Math.min(e.nodes.length, 20),
+		[R("nodes")]: z(e.nodes)
 	};
 }
-function B(e, t, n) {
+function H(e, t, n) {
 	return Object.values(t).find((t) => t === e) ?? n;
 }
-function V(t) {
-	let n = t[I("strength")], r = t[I("count")], i = t[I("nodes")], a = Array.isArray(i) && i.length === 40 && i.every((e) => typeof e == "number" && Number.isFinite(e)) ? i : L(_.nodes), o = typeof r == "number" && Number.isFinite(r) ? Math.min(20, Math.max(1, Math.round(r))) : _.nodes.length, s = [];
+function U(t) {
+	let n = t[R("strength")], r = t[R("count")], i = t[R("nodes")], a = Array.isArray(i) && i.length === 40 && i.every((e) => typeof e == "number" && Number.isFinite(e)) ? i : z(_.nodes), o = typeof r == "number" && Number.isFinite(r) ? Math.min(20, Math.max(1, Math.round(r))) : _.nodes.length, s = [];
 	for (let e = 0; e < o; e++) s.push({
 		x: a[2 * e],
 		y: a[2 * e + 1]
 	});
 	return {
-		selectBy: B(t[I("selectBy")], p, _.selectBy),
-		mode: B(t[I("mode")], m, _.mode),
+		selectBy: H(t[R("selectBy")], p, _.selectBy),
+		mode: H(t[R("mode")], m, _.mode),
 		strength: typeof n == "number" && Number.isFinite(n) ? h(n) : _.strength,
-		interpolation: B(t[I("interpolation")], e, _.interpolation),
+		interpolation: H(t[R("interpolation")], e, _.interpolation),
 		nodes: s
 	};
 }
-var pe = () => z(_), H, U;
-function me(e) {
-	U = e, H = e.react;
+var W = () => V(_), G, K;
+function pe(e) {
+	K = e, G = e.react;
+}
+//#endregion
+//#region src/store.ts
+var q = null;
+function me() {
+	q = K.stores.create((e) => ({
+		picking: !1,
+		picked: null,
+		setPicking: (t) => e({ picking: t }),
+		setPicked: (t) => e({ picked: t })
+	}));
+}
+function J() {
+	if (!q) throw Error("[saturation-curve] store() called before activate()");
+	return q;
+}
+//#endregion
+//#region src/picker.ts
+function he(e, t) {
+	return ne(e, j([
+		S(t[0]),
+		S(t[1]),
+		S(t[2])
+	]));
+}
+async function ge(e) {
+	try {
+		let t = await K.develop.sampleView(e, W());
+		if (!t || !J().getState().picking) return;
+		J().getState().setPicked(t), J().getState().setPicking(!1);
+	} catch (e) {
+		console.warn("[saturation-curve] pick failed:", e);
+	}
+}
+var _e = { onPress: (e) => void ge(e) };
+function ve() {
+	return J().subscribe((e, t) => {
+		e.picking !== t.picking && K.develop.setPickDrag(e.picking ? _e : null);
+	});
 }
 //#endregion
 //#region src/Graph.tsx
-var he = .0025, ge = {
+var ye = .95, be = .0025, xe = {
 	add: "add node",
 	move: "move node",
 	remove: "remove node",
 	flatten: "reset node"
 };
-function _e(e, t, n) {
-	let r = de(n.selectBy), i = t.width / 64, a = t.height / 36;
-	for (let n = 0; n < 36; n++) for (let o = 0; o < 64; o++) e.fillStyle = r[n * 64 + o], e.fillRect(t.left + o * i, t.top + n * a, i + .5, a + .5);
+function Se(e, t, n, r, i) {
+	let a = de(n.selectBy), o = t.width / 64, s = t.height / 36;
+	for (let n = 0; n < 36; n++) for (let r = 0; r < 64; r++) e.fillStyle = a[n * 64 + r], e.fillRect(t.left + r * o, t.top + n * s, o + .5, s + .5);
+	i !== null && (e.save(), e.globalAlpha = ye, e.fillStyle = r.surface0, e.fillRect(t.x(i) - 2, t.top, 4, t.height), e.fillStyle = r.textPrimary, e.fillRect(t.x(i) - 1, t.top, 2, t.height), e.restore());
 }
-function ve() {
-	let { NodeCurveEditor: e } = U.components, t = U.develop.useParamScope(), n = V(t.getParams()), r = () => V(t.getParams()), i = (e, n = {}) => t.setParams(z({
-		...r(),
+function Ce() {
+	let { NodeCurveEditor: e } = K.components, t = K.develop.useParamScope(), n = U(t.getParams()), r = K.ui.useResolvedTokens(), i = J()((e) => t.maskId === null ? e.picked : null), a = i && he(n, i), o = () => U(t.getParams()), s = (e, n = {}) => t.setParams(V({
+		...o(),
 		...n,
 		nodes: e
-	})), a = (e) => t.commit(`Saturation Curve ${e}`);
-	return /* @__PURE__ */ H.createElement(e, {
+	})), c = (e) => t.commit(`Saturation Curve ${e}`);
+	return /* @__PURE__ */ G.createElement(e, {
 		label: "Saturation curve",
 		nodes: n.nodes,
-		evaluate: ne({
+		evaluate: te({
 			...n,
 			strength: 0
 		}),
 		baseline: .5,
 		periodic: n.selectBy === p.hue,
-		minGap: he,
+		minGap: be,
 		minNodes: 1,
 		maxNodes: 20,
-		paintBackground: (e, t) => _e(e, t, n),
-		onChange: (e) => i(e),
-		onCommit: (e) => a(ge[e]),
+		paintBackground: (e, t) => Se(e, t, n, r, a),
+		onChange: (e) => s(e),
+		onCommit: (e) => c(xe[e]),
 		onReset: () => {
-			i(g(r().selectBy), { interpolation: _.interpolation }), a("reset curve");
+			s(g(o().selectBy), { interpolation: _.interpolation }), c("reset curve");
 		}
 	});
 }
 //#endregion
 //#region src/Panel.tsx
-var ye = [
+var we = [
 	{
 		value: String(p.lightness),
 		label: "Lightness"
@@ -380,13 +429,13 @@ var ye = [
 		value: String(p.hue),
 		label: "Hue"
 	}
-], be = [{
+], Te = [{
 	value: String(m.smooth),
 	label: "Smooth"
 }, {
 	value: String(m.strong),
 	label: "Strong"
-}], xe = [
+}], Ee = [
 	{
 		value: String(e.cubic),
 		label: "Cubic spline"
@@ -400,55 +449,63 @@ var ye = [
 		label: "Monotonic spline"
 	}
 ];
-function W() {
-	let { Slider: e } = U.components, { Field: t, Select: n, Stack: r } = U.ui, i = U.develop.useParamScope(), a = V(i.getParams()), o = () => V(i.getParams()), s = (e) => i.setParams(z(e)), c = (e) => i.commit(`Saturation Curve ${e}`), l = (e, r, i, a) => /* @__PURE__ */ H.createElement(t, { label: e }, /* @__PURE__ */ H.createElement(n, {
+function Y() {
+	let { Slider: e } = K.components, { Field: t, PickerButton: n, Select: r, Stack: i } = K.ui, a = K.develop.useParamScope(), o = a.maskId !== null, s = J()((e) => e.picking), c = K.develop.usePickDragHeld();
+	G.useEffect(() => {
+		s && !c && J().getState().setPicking(!1);
+	}, [s, c]), G.useEffect(() => o ? void 0 : () => J().getState().setPicking(!1), [o]);
+	let l = U(a.getParams()), u = () => U(a.getParams()), d = (e) => a.setParams(V(e)), f = (e) => a.commit(`Saturation Curve ${e}`), p = (e, n, i, a) => /* @__PURE__ */ G.createElement(t, { label: e }, /* @__PURE__ */ G.createElement(r, {
 		ariaLabel: e,
-		value: String(r),
+		value: String(n),
 		options: i,
 		onChange: (e) => a(Number(e))
 	}));
-	return /* @__PURE__ */ H.createElement(r, {
+	return /* @__PURE__ */ G.createElement(i, {
 		gap: 6,
-		style: i.maskId === null ? { padding: 12 } : void 0
-	}, /* @__PURE__ */ H.createElement(ve, null), l("Select by", a.selectBy, ye, (e) => {
-		if (e === a.selectBy) return;
+		style: o ? void 0 : { padding: 12 }
+	}, o ? null : /* @__PURE__ */ G.createElement(n, {
+		active: s,
+		title: "Mark a colour from the image on the curve (Esc cancels)",
+		onClick: () => J().getState().setPicking(!s)
+	}), /* @__PURE__ */ G.createElement(Ce, null), p("Select by", l.selectBy, we, (e) => {
+		if (e === l.selectBy) return;
 		let t = e;
-		s({
+		d({
 			..._,
 			selectBy: t,
 			nodes: g(t)
-		}), c("select by");
-	}), l("Process mode", a.mode, be, (e) => {
-		s({
-			...o(),
+		}), f("select by");
+	}), p("Process mode", l.mode, Te, (e) => {
+		d({
+			...u(),
 			mode: e
-		}), c("process mode");
-	}), /* @__PURE__ */ H.createElement(e, {
+		}), f("process mode");
+	}), /* @__PURE__ */ G.createElement(e, {
 		label: "Mix",
-		value: h(a.strength),
+		value: h(l.strength),
 		min: -200,
 		max: 200,
 		step: 1,
 		defaultValue: 0,
-		onChange: (e) => s({
-			...o(),
+		onChange: (e) => d({
+			...u(),
 			strength: e
 		}),
-		onCommit: () => c("mix")
-	}), l("Interpolation method", a.interpolation, xe, (e) => {
-		s({
-			...o(),
+		onCommit: () => f("mix")
+	}), p("Interpolation method", l.interpolation, Ee, (e) => {
+		d({
+			...u(),
 			interpolation: e
-		}), c("interpolation");
+		}), f("interpolation");
 	}));
 }
 //#endregion
 //#region src/stage.ts
-function G(e) {
+function X(e) {
 	let t = e.toPrecision(10);
 	return t.includes("e") ? e.toFixed(12) : t;
 }
-function K(e) {
+function De(e) {
 	return `mat3(${[
 		0,
 		3,
@@ -459,9 +516,9 @@ function K(e) {
 		2,
 		5,
 		8
-	].map((t) => G(e[t])).join(", ")})`;
+	].map((t) => X(e[t])).join(", ")})`;
 }
-var q = "20", Se = G(w), Ce = G(E), J = G(T), Y = `vec3(${x.map(G).join(", ")})`, we = G(te), X = G(2 * Math.PI), Te = G(1 / (128 * Math.SQRT2)), Ee = `
+var Oe = "20", ke = X(T), Ae = X(D), je = X(E), Me = `vec3(${C.map(X).join(", ")})`, Ne = X(ee), Z = X(2 * Math.PI), Pe = X(1 / (128 * Math.SQRT2)), Fe = `
 vec3 scDecode(vec3 y) {
   vec3 a = abs(y);
   return sign(y) * mix(a / 12.92, pow((a + 0.055) / 1.055, vec3(2.4)), step(0.04045, a));
@@ -471,23 +528,23 @@ vec3 scEncode(vec3 x) {
   return sign(x) * mix(a * 12.92, 1.055 * pow(a, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, a));
 }
 float scF(float t) {
-  return t > ${Se} ? pow(t, 1.0 / 3.0) : (${J} * t + 16.0) / 116.0;
+  return t > ${ke} ? pow(t, 1.0 / 3.0) : (${je} * t + 16.0) / 116.0;
 }
 float scFInv(float f) {
-  return f > ${Ce} ? f * f * f : (116.0 * f - 16.0) / ${J};
+  return f > ${Ae} ? f * f * f : (116.0 * f - 16.0) / ${je};
 }
 vec3 scLab(vec3 rgb) {
-  const mat3 toXyz = ${K(S)};
-  vec3 r = (toXyz * rgb) / ${Y};
+  const mat3 toXyz = ${De(w)};
+  vec3 r = (toXyz * rgb) / ${Me};
   vec3 f = vec3(scF(r.x), scF(r.y), scF(r.z));
   return vec3(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z));
 }
 vec3 scRgb(vec3 lab) {
-  const mat3 toRgb = ${K(C)};
+  const mat3 toRgb = ${De(ae)};
   float fy = (lab.x + 16.0) / 116.0;
   float fx = lab.y / 500.0 + fy;
   float fz = fy - lab.z / 200.0;
-  return toRgb * (vec3(scFInv(fx), scFInv(fy), scFInv(fz)) * ${Y});
+  return toRgb * (vec3(scFInv(fx), scFInv(fy), scFInv(fz)) * ${Me});
 }
 
 // The selector process_v3 (smooth) or process_v1 (strong) reads the curve at.
@@ -496,13 +553,13 @@ float scSelect(vec3 lab, int axis, int how) {
   float turn = chroma > 0.0 ? atan(lab.z, lab.y) : 0.0;
   if (how == ${m.strong}) {
     float s = axis == ${p.lightness} ? lab.x * 0.01
-      : axis == ${p.chroma} ? chroma * ${Te}
-      : (turn > 0.0 ? turn / ${X} : 1.0 - abs(turn) / ${X});
+      : axis == ${p.chroma} ? chroma * ${Pe}
+      : (turn > 0.0 ? turn / ${Z} : 1.0 - abs(turn) / ${Z});
     return clamp(s, 0.0, 1.0);
   }
   if (axis == ${p.lightness}) return min(1.0, lab.x / 100.0);
   if (axis == ${p.chroma}) return min(1.0, chroma / 128.0);
-  return mod(turn + ${X}, ${X}) / ${X};
+  return mod(turn + ${Z}, ${Z}) / ${Z};
 }
 
 // spline_base::operator()'s cubic Hermite piece from knot a to knot b (x, y,
@@ -520,12 +577,12 @@ float scPiece(vec3 a, vec3 b, float h, float v) {
 float scTable(float y) {
   return floor(clamp(y, 0.0, 1.0) * 65535.0 + 0.5) / 65536.0;
 }
-`, De = `
+`, Ie = `
 {
   if (active != 0) {
-    int scN = clamp(count, 1, ${q});
+    int scN = clamp(count, 1, ${Oe});
     vec3 scPix = scLab(scDecode(c));
-    float scV = clamp(scSelect(scPix, selectBy, mode) * ${we}, 0.0, 1.0);
+    float scV = clamp(scSelect(scPix, selectBy, mode) * ${Ne}, 0.0, 1.0);
     bool scWrap = selectBy == ${p.hue};
     vec3 scFirst = knots[0];
     vec3 scLast = knots[scN - 1];
@@ -540,7 +597,7 @@ float scTable(float y) {
         if (scV < scFirst.x) scV += 1.0;
       }
       int scAbove = scN;
-      for (int scK = 0; scK < ${q}; scK++) {
+      for (int scK = 0; scK < ${Oe}; scK++) {
         if (scK >= scN) break;
         if (knots[scK].x > scV) { scAbove = scK; break; }
       }
@@ -554,7 +611,7 @@ float scTable(float y) {
     c = scEncode(scRgb(scPix));
   }
 }
-`, Oe = {
+`, Le = {
 	selectBy: {
 		min: 0,
 		max: 2,
@@ -580,7 +637,7 @@ float scTable(float y) {
 		max: 20,
 		step: 1
 	}
-}, ke = { nodes: "vec2" }, Z = {
+}, Re = { nodes: "vec2" }, ze = {
 	selectBy: "select by",
 	mode: "process mode",
 	strength: "mix",
@@ -588,22 +645,22 @@ float scTable(float y) {
 	count: "nodes",
 	nodes: "curve"
 };
-function Ae() {
-	let e = z(_);
+function Be() {
+	let e = V(_);
 	return [
-		...F.map((t) => {
-			let n = e[I(t)], r = Oe[t], i = ke[t];
+		...L.map((t) => {
+			let n = e[R(t)], r = Le[t], i = Re[t];
 			return i ? {
 				key: t,
 				glslType: i,
 				length: 20,
 				default: n,
-				label: Z[t]
+				label: ze[t]
 			} : {
 				key: t,
 				glslType: t === "strength" ? "float" : "int",
 				default: n,
-				label: Z[t],
+				label: ze[t],
 				...r ? { range: r } : {}
 			};
 		}),
@@ -611,7 +668,7 @@ function Ae() {
 			key: "knots",
 			glslType: "vec3",
 			length: 20,
-			default: R(_),
+			default: B(_),
 			derived: !0
 		},
 		{
@@ -622,29 +679,29 @@ function Ae() {
 		}
 	];
 }
-function je(e) {
+function Ve(e) {
 	let { count: t, nodes: n } = e;
 	if (typeof t != "number" || !Array.isArray(n)) return { active: 1 };
 	let r = Number.isFinite(t) ? Math.min(20, Math.max(1, Math.ceil(t))) : 20;
 	for (let e = 0; e < r; e++) if (Math.fround(n[2 * e + 1] ?? 0) !== .5) return { active: 1 };
 	return { active: 0 };
 }
-function Me(e) {
+function He(e) {
 	return {
-		knots: R(V(Object.fromEntries(F.map((t) => [I(t), e[t]])))),
-		...je(e)
+		knots: B(U(Object.fromEntries(L.map((t) => [R(t), e[t]])))),
+		...Ve(e)
 	};
 }
-function Ne() {
+function Ue() {
 	return {
-		id: P,
+		id: I,
 		name: "Saturation Curve",
 		phase: "display-adjust",
 		space: { encoding: "perceptual" },
-		glsl: De,
-		helpers: Ee,
-		uniforms: Ae(),
-		deriveUniforms: Me,
+		glsl: Ie,
+		helpers: Fe,
+		uniforms: Be(),
+		deriveUniforms: He,
 		dormantWhen: { active: 0 },
 		presetScope: "global",
 		mask: { maskable: !0 },
@@ -653,41 +710,45 @@ function Ne() {
 }
 //#endregion
 //#region src/index.tsx
-var Q = `${N}.panel`, $ = null;
-function Pe() {
-	let e = U.stores.useDevelopStore.getState();
-	e.setDynParams(pe()), e.commitEdit("Saturation Curve reset");
+var We = `${F}.panel`, Q = null, $ = [];
+function Ge() {
+	let e = K.stores.useDevelopStore.getState();
+	e.setDynParams(W()), e.commitEdit("Saturation Curve reset");
 }
-function Fe(e) {
-	me(e), $ = e, e.registerProcessingStage(Ne()), e.registerPanel({
-		id: Q,
+function Ke(e) {
+	pe(e), me(), Q = e, e.registerProcessingStage(Ue()), e.registerPanel({
+		id: We,
 		title: "Saturation Curve",
-		component: W,
+		component: Y,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: Pe,
+		onReset: Ge,
 		mask: {
-			component: W,
-			owns: F.map(I)
+			component: Y,
+			owns: L.map(R)
 		}
-	});
+	}), $ = [ve(), e.stores.useDevelopStore.subscribe((e, t) => {
+		e.photoId !== t.photoId && J().getState().setPicked(null);
+	})];
 }
-function Ie() {
-	let e = $;
+function qe() {
+	let e = Q;
 	if (e) {
-		$ = null;
+		Q = null;
+		for (let e of $) e();
+		$ = [];
 		try {
-			e.unregisterProcessingStage(P);
+			e.unregisterProcessingStage(I);
 		} catch (e) {
 			console.warn("[saturation-curve] deactivate failed:", e);
 		}
 	}
 }
 //#endregion
-export { Q as PANEL_ID, Fe as activate, Ie as deactivate };
+export { We as PANEL_ID, Ke as activate, qe as deactivate };
 
 //# sourceMappingURL=index.js.map

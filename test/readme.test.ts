@@ -16,6 +16,12 @@ function bullet(label: string): string {
 }
 
 describe("README", () => {
+  it("says the Picker marks the picked colour on the Select by axis, and not in a mask", () => {
+    const picker = bullet("Picker");
+    expect(picker).toMatch(/line at its value on the \*Select by\* axis: lightness, chroma or hue/);
+    expect(picker).toMatch(/a mask's copy doesn't/);
+  });
+
   it("says a new Select by puts every control back to its default, not only the curve", () => {
     expect(bullet("Select by")).toMatch(/every control goes back to its default/);
   });

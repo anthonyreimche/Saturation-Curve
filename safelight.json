@@ -1,7 +1,7 @@
 {
   "id": "saturation-curve",
   "name": "Saturation Curve",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Raise or lower saturation along a curve over lightness, chroma or hue, smooth or strong, with a mix and three interpolation methods.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
@@ -9,5 +9,5 @@
   "categories": ["Develop", "Color"],
   "keywords": ["colour zones", "saturation", "curve", "lum vs sat", "sat vs sat", "hue vs sat", "lab"],
   "repository": "anthonyreimche/Saturation-Curve",
-  "minAppVersion": "3.2.9"
+  "minAppVersion": "3.2.10"
 }

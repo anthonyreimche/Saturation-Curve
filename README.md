@@ -36,6 +36,13 @@ the top doubles it. Lightness and hue are never touched.
   - with Keyboard canvas editing on, the **arrow keys** nudge the selected
     node, and Page Up and Page Down, Enter and Delete select, add and remove.
   Nodes keep at least 0.0025 apart, and there are one to twenty.
+- **Picker**: click a spot in the photo to mark its colour on the graph, as a
+  line at its value on the *Select by* axis: lightness, chroma or hue (the
+  line sits where the curve is read for that colour, so Process mode moves a
+  chroma pick). The reading is read from the photo before this curve, so
+  dragging a node doesn't move it, and it stays through a change of *Select
+  by*. Esc cancels, and opening another photo clears it. The dock's panel has
+  it; a mask's copy doesn't.
 - **Select by**: *Lightness*, *Chroma* or *Hue*. Hue wraps around, so the
   curve's two ends meet. Changing it starts the curve over, and every control
   goes back to its default: Process mode to *Smooth*, Mix to 0 and
@@ -56,7 +63,7 @@ centre line. While every node sits on the centre line the stage is left out
 of the render, so the photo comes out bit for bit unchanged, and the dock
 header's *Reset to defaults* gives that back.
 
-Needs Safelight 3.2.9 or later.
+Needs Safelight 3.2.10 or later.
 
 ## The math
 
@@ -117,7 +124,7 @@ The defaults, the choices on each control, the reset of the curve and
 every control when *Select by* changes, and the double-click reset of the
 nodes and the interpolation are darktable's. darktable's lightness
 and hue curves are left at their defaults, which do nothing. Its *edit by
-area* brush, colour picker, mask display and graph zoom aren't ported.
+area* brush, area colour picker, mask display and graph zoom aren't ported.
 
 darktable runs color zones in the Lab section of its pipeline, on the
 display-referred image; Safelight's display-adjust phase is the equivalent,

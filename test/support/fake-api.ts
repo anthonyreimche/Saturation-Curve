@@ -17,10 +17,13 @@
 import * as React from "react";
 import { create } from "zustand";
 import type {
+  CanvasPoint,
   CurvePoint,
   NodeCurveEditorProps,
   PanelContribution,
   ParamScope,
+  PickDragTool,
+  PickerButtonProps,
   ProcessingStageContribution,
   SafelightAPI,
   FieldProps,
@@ -36,8 +39,8 @@ type FakeMembers = Pick<
   "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage"
 > & {
   components: Pick<SafelightAPI["components"], "Slider" | "NodeCurveEditor">;
-  develop: Pick<SafelightAPI["develop"], "useParamScope">;
-  ui: Pick<SafelightAPI["ui"], "Field" | "Select" | "Stack" | "tokens">;
+  develop: Pick<SafelightAPI["develop"], "useParamScope" | "setPickDrag" | "usePickDragHeld" | "sampleView">;
+  ui: Pick<SafelightAPI["ui"], "Field" | "PickerButton" | "Select" | "Stack" | "tokens" | "useResolvedTokens">;
   stores: Pick<SafelightAPI["stores"], "create" | "useDevelopStore">;
 };
 
@@ -59,6 +62,16 @@ export interface Rig {
   unregistered: string[];
   /** Replaces the photo's bag from outside the panel, as an undo would. */
   replace(params: Record<string, unknown>): void;
+  /** What the extension holds as core's pick-drag tool now, or null. */
+  pickDrag(): PickDragTool | null;
+  /** Core lets the pick-drag tool go, as on Esc or when another picker takes it. */
+  releasePickDrag(): void;
+  /** What sampleView answers next (sRGB 0-1), or null for a press it can't read. */
+  answerSample(rgb: readonly [number, number, number] | null): void;
+  /** Each sampleView call: the press and the bag merged over the photo's. */
+  samples: { point: CanvasPoint; bag: Record<string, unknown> | undefined }[];
+  /** Opens another photo. */
+  openPhoto(id: string): void;
   /** Makes useParamScope answer as a mask's Adjust copy (an id) or the dock's (null). */
   setMask(maskId: string | null): void;
 }
@@ -75,6 +88,10 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   let nextSlider = 0;
   let curveEditorProps: NodeCurveEditorProps | null = null;
   let maskId: string | null = null;
+  const pick = create<{ tool: PickDragTool | null }>()(() => ({ tool: null }));
+  const develop = create<{ photoId: string }>()(() => ({ photoId: "a" }));
+  const samples: Rig["samples"] = [];
+  let sampleAnswer: readonly [number, number, number] | null = null;
 
   function useParamScope(): ParamScope {
     const params = photo((s) => s.params);
@@ -108,18 +125,23 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     );
   }
 
+  function PickerButton({ active, size: _size, busy: _busy, ...rest }: PickerButtonProps) {
+    return e("button", { type: "button", "aria-pressed": active, ...rest }, "Picker");
+  }
+
   function NodeCurveEditor(props: NodeCurveEditorProps<CurvePoint>) {
     curveEditorProps = props;
     return React.createElement("div", { role: "img", "aria-label": props.label });
   }
 
-  // Only the two actions the header's reset uses.
-  const developStore = {
+  // The two actions the header's reset uses, and the open photo's id.
+  const developStore = Object.assign((select: (s: { photoId: string }) => unknown) => develop(select), {
+    subscribe: develop.subscribe,
     getState: () => ({
       setDynParams: (patch: Record<string, unknown>) => photo.setState((s) => ({ params: { ...s.params, ...patch } })),
       commitEdit: async (label: string) => void commits.push(label),
     }),
-  };
+  });
 
   const members: FakeMembers = {
     version: 1,
@@ -132,8 +154,16 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     },
     unregisterProcessingStage: (id) => void unregistered.push(id),
     components: { Slider, NodeCurveEditor },
-    develop: { useParamScope },
-    ui: { ...ui, Select } as unknown as FakeMembers["ui"],
+    develop: {
+      useParamScope,
+      setPickDrag: (tool) => pick.setState({ tool }),
+      usePickDragHeld: () => pick((s) => s.tool !== null),
+      sampleView: async (point, bag) => {
+        samples.push({ point, bag });
+        return sampleAnswer;
+      },
+    },
+    ui: { ...ui, PickerButton, Select } as unknown as FakeMembers["ui"],
     stores: { create, useDevelopStore: developStore as unknown as SafelightAPI["stores"]["useDevelopStore"] },
   };
 
@@ -146,6 +176,11 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     unregistered,
     replace: (params) => photo.setState({ params: { ...params } }),
     setMask: (id) => void (maskId = id),
+    pickDrag: () => pick.getState().tool,
+    releasePickDrag: () => pick.setState({ tool: null }),
+    answerSample: (rgb) => void (sampleAnswer = rgb),
+    samples,
+    openPhoto: (id) => develop.setState({ photoId: id }),
     select: (label) => {
       const props = selectProps.get(label);
       if (!props) throw new Error(`no Select labelled ${label}`);
@@ -167,6 +202,7 @@ const ui = {
   Field: (props: FieldProps) => e("label", null, props.label, props.children),
   Stack: (props: StackProps) => e("div", { style: props.style }, props.children),
   tokens: { textSecondary: "var(--color-text-secondary)" },
+  useResolvedTokens: () => ({ textPrimary: "rgb(240, 240, 240)", surface0: "rgb(20, 20, 20)" }),
 };
 
 /** Wraps a plain object so reading a member it lacks throws, naming the member. */
