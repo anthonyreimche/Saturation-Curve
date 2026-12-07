@@ -23,7 +23,7 @@
 // formatted from the model's numbers, so the shader and the CPU reference
 // cannot drift.
 
-import type { GlslType, ProcessingStageContribution, UniformDeclaration, UniformValue } from "./safelight";
+import type { GlslType, ParamDisplay, ProcessingStageContribution, UniformDeclaration, UniformValue } from "./safelight";
 import {
   D50_WHITE,
   DEFAULT_PARAMS,
@@ -177,6 +177,12 @@ const RANGES: Partial<Record<ParamKey, { min: number; max: number; step?: number
 /** The array uniforms, MAX_NODES long, and their element types. */
 const ARRAYS: Partial<Record<ParamKey, GlslType>> = { nodes: "vec2" };
 
+const DISPLAY: Partial<Record<ParamKey, ParamDisplay>> = {
+  selectBy: { options: ["Lightness", "Chroma", "Hue"] },
+  mode: { options: ["Smooth", "Strong"] },
+  interpolation: { options: ["Cubic spline", "Centripetal spline", "Monotonic spline"] },
+};
+
 const LABELS: Record<ParamKey, string> = {
   selectBy: "select by",
   mode: "process mode",
@@ -194,7 +200,7 @@ function uniforms(): UniformDeclaration[] {
     const element = ARRAYS[key];
     return element
       ? { key, glslType: element, length: MAX_NODES, default: value, label: LABELS[key] }
-      : { key, glslType: key === "strength" ? "float" : "int", default: value, label: LABELS[key], ...(range ? { range } : {}) };
+      : { key, glslType: key === "strength" ? "float" : "int", default: value, label: LABELS[key], ...(range ? { range } : {}), ...(DISPLAY[key] ? { display: DISPLAY[key] } : {}) };
   });
   return [
     ...params,

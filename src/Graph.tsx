@@ -25,14 +25,18 @@ const EDIT_LABELS: Record<NodeCurveEdit, string> = {
   flatten: "reset node",
 };
 
+const nodeCount = (n: number): string => `${n} node${n === 1 ? "" : "s"}`;
+
 function paintCells(ctx: CanvasRenderingContext2D, plot: NodeCurvePlot, p: Params, ink: ResolvedTokens, pickedAt: number | null): void {
-  const cells = backgroundCells(p.selectBy);
-  const cw = plot.width / CELLS_X;
-  const ch = plot.height / CELLS_Y;
-  for (let j = 0; j < CELLS_Y; j++) {
-    for (let i = 0; i < CELLS_X; i++) {
-      ctx.fillStyle = cells[j * CELLS_X + i];
-      ctx.fillRect(plot.left + i * cw, plot.top + j * ch, cw + 0.5, ch + 0.5);
+  if (plot.decorativeColour) {
+    const cells = backgroundCells(p.selectBy);
+    const cw = plot.width / CELLS_X;
+    const ch = plot.height / CELLS_Y;
+    for (let j = 0; j < CELLS_Y; j++) {
+      for (let i = 0; i < CELLS_X; i++) {
+        ctx.fillStyle = cells[j * CELLS_X + i];
+        ctx.fillRect(plot.left + i * cw, plot.top + j * ch, cw + 0.5, ch + 0.5);
+      }
     }
   }
   if (pickedAt === null) return;
@@ -56,7 +60,7 @@ export function SaturationGraph() {
   const live = () => readParams(scope.getParams());
   const write = (nodes: readonly CurveNode[], patch: Partial<Params> = {}) =>
     scope.setParams(bagPatch({ ...live(), ...patch, nodes }));
-  const commit = (what: string) => scope.commit(`Saturation Curve ${what}`);
+  const commit = (what: string) => scope.commit(`Saturation Curve ${what}`, { detail: nodeCount(live().nodes.length) });
 
   return (
     <NodeCurveEditor

@@ -57,6 +57,13 @@ describe("saturationStage", () => {
     });
   });
 
+  it("names each choice as its select does", () => {
+    const options = (key: string) => stage.uniforms.find((u) => u.key === key)?.display?.options;
+    expect(options("selectBy")).toEqual(["Lightness", "Chroma", "Hue"]);
+    expect(options("mode")).toEqual(["Smooth", "Strong"]);
+    expect(options("interpolation")).toEqual(["Cubic spline", "Centripetal spline", "Monotonic spline"]);
+  });
+
   // While every node the shader reads sits on the centre line the stage is a
   // bit-exact no-op, so core leaves it out of the program.
   describe("rests while every node sits on the centre line", () => {

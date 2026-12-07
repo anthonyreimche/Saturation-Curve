@@ -46,6 +46,7 @@ describe("controls", () => {
     });
     expect(curve()).toEqual({ ...DEFAULT_PARAMS, selectBy: SELECT_BY.lightness, nodes: defaultNodes(SELECT_BY.lightness) });
     expect(rig.commits).toEqual(["Saturation Curve select by"]);
+    expect(rig.details).toEqual(["Lightness"]);
   });
 
   it("leaves the curve and the history alone when the axis already chosen is picked again", () => {
@@ -178,6 +179,7 @@ describe("graph", () => {
       "Saturation Curve remove node",
       "Saturation Curve reset node",
     ]);
+    expect(rig.details).toEqual(["3 nodes", "3 nodes", "3 nodes", "3 nodes"]);
   });
 
   it("resets the curve and its interpolation, keeping the mix", () => {
@@ -187,6 +189,7 @@ describe("graph", () => {
     expect(curve().interpolation).toBe(INTERPOLATIONS.centripetal);
     expect(curve().strength).toBe(30);
     expect(rig.commits).toEqual(["Saturation Curve reset curve"]);
+    expect(rig.details).toEqual([`${defaultNodes(SELECT_BY.lightness).length} nodes`]);
   });
 
   it("paints the colour cells across the plot behind the curve", () => {
@@ -198,12 +201,26 @@ describe("graph", () => {
         fills.push({ style: String(this.fillStyle), x, y, w, h });
       },
     };
-    const plot: NodeCurvePlot = { left: 8, top: 8, width: 128, height: 72, x: (v) => 8 + v * 128, y: (v) => 8 + (1 - v) * 72 };
+    const plot: NodeCurvePlot = { left: 8, top: 8, width: 128, height: 72, x: (v) => 8 + v * 128, y: (v) => 8 + (1 - v) * 72, decorativeColour: true };
     editor(rig).paintBackground?.(ctx as Pick<CanvasRenderingContext2D, "fillStyle" | "fillRect"> as CanvasRenderingContext2D, plot);
     expect(fills).toHaveLength(CELLS_X * CELLS_Y);
     expect(fills.map((f) => f.style)).toEqual([...backgroundCells(SELECT_BY.lightness)]);
     expect(fills[0]).toMatchObject({ x: 8, y: 8, w: 2 + 0.5, h: 2 + 0.5 });
     expect(fills[fills.length - 1]).toMatchObject({ x: 8 + 126, y: 8 + 70 });
+  });
+
+  it("leaves the colour cells out while Colour in controls is off", () => {
+    const { rig } = setup(lightness);
+    const fills: string[] = [];
+    const ctx = {
+      fillStyle: "",
+      fillRect() {
+        fills.push(String(this.fillStyle));
+      },
+    };
+    const plot: NodeCurvePlot = { left: 8, top: 8, width: 128, height: 72, x: (v) => 8 + v * 128, y: (v) => 8 + (1 - v) * 72, decorativeColour: false };
+    editor(rig).paintBackground?.(ctx as Pick<CanvasRenderingContext2D, "fillStyle" | "fillRect"> as CanvasRenderingContext2D, plot);
+    expect(fills).toEqual([]);
   });
 
   it("follows the bag when something else changes it", () => {

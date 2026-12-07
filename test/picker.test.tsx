@@ -24,7 +24,7 @@ const RED: Rgb = [0.8, 0.2, 0.2];
 const BLUE: Rgb = [0.2, 0.2, 0.8];
 const PINK: Rgb = [0.9, 0.1, 0.6];
 
-const PLOT: NodeCurvePlot = { left: 8, top: 8, width: 128, height: 72, x: (v) => 8 + v * 128, y: (v) => 8 + (1 - v) * 72 };
+const PLOT: NodeCurvePlot = { left: 8, top: 8, width: 128, height: 72, x: (v) => 8 + v * 128, y: (v) => 8 + (1 - v) * 72, decorativeColour: true };
 const PRESS = { x: 40, y: 30 };
 
 function setup(params: Partial<Params> = {}, maskId: string | null = null) {

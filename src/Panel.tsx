@@ -57,7 +57,7 @@ export function SaturationCurvePanel() {
   const p = readParams(scope.getParams());
   const live = (): Params => readParams(scope.getParams());
   const apply = (next: Params) => scope.setParams(bagPatch(next));
-  const commit = (what: string) => scope.commit(`Saturation Curve ${what}`);
+  const commit = (what: string, detail?: string) => scope.commit(`Saturation Curve ${what}`, detail ? { detail } : undefined);
 
   const choice = (label: string, value: number, options: { value: string; label: string }[], pick: (v: number) => void) => (
     <Field label={label}>
@@ -80,7 +80,7 @@ export function SaturationCurvePanel() {
         if (v === p.selectBy) return;
         const selectBy = v as SelectBy;
         apply({ ...DEFAULT_PARAMS, selectBy, nodes: defaultNodes(selectBy) });
-        commit("select by");
+        commit("select by", SELECT_OPTIONS.find((o) => o.value === String(selectBy))?.label);
       })}
       {choice("Process mode", p.mode, MODE_OPTIONS, (v) => {
         apply({ ...live(), mode: v as Mode });

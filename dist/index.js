@@ -109,8 +109,8 @@ function d({ x: e, y: t, dy: r }, i) {
 			if (s >= e[a - 1]) return n(t[a - 1]);
 			c = Math.min(f(e, s) - 1, a - 2), l = c + 1, u = e[l] - e[c];
 		}
-		let d = (s - e[c]) / u, p = d * d, m = p * d, h = 2 * m - 3 * p + 1, g = m - 2 * p + d, _ = -2 * m + 3 * p, v = m - p;
-		return n(h * t[c] + g * u * r[c] + _ * t[l] + v * u * r[l]);
+		let d = (s - e[c]) / u, p = d * d, m = p * d, h = 2 * m - 3 * p + 1, g = m - 2 * p + d, _ = -2 * m + 3 * p, ee = m - p;
+		return n(h * t[c] + g * u * r[c] + _ * t[l] + ee * u * r[l]);
 	};
 }
 function f(e, t) {
@@ -149,38 +149,38 @@ var _ = Object.freeze({
 	strength: 0,
 	interpolation: e.centripetal,
 	nodes: Object.freeze(g(p.hue).map((e) => Object.freeze(e)))
-}), v = (e, t) => e + (e - .5) * (t / 100), y = (e) => e < 0 ? 0 : e > 1 ? 1 : e, ee = 65536 / 65535;
-function b(e) {
+}), ee = (e, t) => e + (e - .5) * (t / 100), v = (e) => e < 0 ? 0 : e > 1 ? 1 : e, te = 65536 / 65535;
+function y(e) {
 	return u(e.nodes.map((t) => ({
 		x: t.x,
-		y: v(t.y, e.strength)
+		y: ee(t.y, e.strength)
 	})), e.interpolation, e.selectBy === p.hue);
 }
-function te(e) {
-	let t = d(b(e), e.selectBy === p.hue);
-	return (e) => y(t(e));
+function ne(e) {
+	let t = d(y(e), e.selectBy === p.hue);
+	return (e) => v(t(e));
 }
-var x = 2 * Math.PI;
-function ne(e, [t, n, r]) {
+var b = 2 * Math.PI;
+function re(e, [t, n, r]) {
 	let i = Math.hypot(n, r);
 	if (e.mode === m.strong) {
 		let a = Math.atan2(r, n);
-		return y(e.selectBy === p.lightness ? t * .01 : e.selectBy === p.chroma ? i / (128 * Math.SQRT2) : a > 0 ? a / x : 1 - Math.abs(a) / x);
+		return v(e.selectBy === p.lightness ? t * .01 : e.selectBy === p.chroma ? i / (128 * Math.SQRT2) : a > 0 ? a / b : 1 - Math.abs(a) / b);
 	}
-	return e.selectBy === p.lightness ? Math.min(1, t / 100) : e.selectBy === p.chroma ? Math.min(1, i / 128) : (Math.atan2(r, n) + x) % x / x;
+	return e.selectBy === p.lightness ? Math.min(1, t / 100) : e.selectBy === p.chroma ? Math.min(1, i / 128) : (Math.atan2(r, n) + b) % b / b;
 }
-function S(e) {
+function x(e) {
 	return e < .04045 ? e / 12.92 : ((e + .055) / 1.055) ** 2.4;
 }
-function re(e) {
+function ie(e) {
 	let t = Math.abs(e);
 	return Math.sign(e) * (t < .0031308 ? t * 12.92 : 1.055 * t ** (1 / 2.4) - .055);
 }
-var C = [
+var S = [
 	.9642,
 	1,
 	.8249
-], w = [
+], C = [
 	.4360747,
 	.3850649,
 	.1430804,
@@ -191,7 +191,7 @@ var C = [
 	.0971045,
 	.7141733
 ];
-function ie(e) {
+function ae(e) {
 	let [t, n, r, i, a, o, s, c, l] = e, u = a * l - o * c, d = -(i * l - o * s), f = i * c - a * s, p = t * u + n * d + r * f;
 	return [
 		u / p,
@@ -205,33 +205,33 @@ function ie(e) {
 		(t * a - n * i) / p
 	];
 }
-var ae = ie(w), T = 216 / 24389, E = 24389 / 27, D = Math.cbrt(T);
-function O(e, t) {
+var oe = ae(C), w = 216 / 24389, T = 24389 / 27, E = Math.cbrt(w);
+function se(e, t) {
 	return [
 		e[0] * t[0] + e[1] * t[1] + e[2] * t[2],
 		e[3] * t[0] + e[4] * t[1] + e[5] * t[2],
 		e[6] * t[0] + e[7] * t[1] + e[8] * t[2]
 	];
 }
-var k = (e) => e > .008856451679035631 ? Math.cbrt(e) : (E * e + 16) / 116, A = (e) => e > D ? e * e * e : (116 * e - 16) / E;
-function j(e) {
-	let t = O(w, e), n = k(t[0] / C[0]), r = k(t[1] / C[1]), i = k(t[2] / C[2]);
+var D = (e) => e > .008856451679035631 ? Math.cbrt(e) : (T * e + 16) / 116, O = (e) => e > E ? e * e * e : (116 * e - 16) / T;
+function ce(e) {
+	let t = se(C, e), n = D(t[0] / S[0]), r = D(t[1] / S[1]), i = D(t[2] / S[2]);
 	return [
 		116 * r - 16,
 		500 * (n - r),
 		200 * (r - i)
 	];
 }
-function oe([e, t, n]) {
+function le([e, t, n]) {
 	let r = (e + 16) / 116, i = t / 500 + r, a = r - n / 200;
-	return O(ae, [
-		A(i) * C[0],
-		A(r) * C[1],
-		A(a) * C[2]
+	return se(oe, [
+		O(i) * S[0],
+		O(r) * S[1],
+		O(a) * S[2]
 	]);
 }
-var M = .5, se = (e) => e < 0 ? 0 : e > 1 ? 1 : e;
-function ce([e, t, n]) {
+var k = .5, ue = (e) => e < 0 ? 0 : e > 1 ? 1 : e;
+function de([e, t, n]) {
 	let r = Math.atan2(n, t);
 	return [
 		e,
@@ -239,20 +239,20 @@ function ce([e, t, n]) {
 		r > 0 ? r / (2 * Math.PI) : 1 - Math.abs(r) / (2 * Math.PI)
 	];
 }
-var N = ce(j([
-	S(0),
-	S(.3),
-	S(.7)
+var A = de(ce([
+	x(0),
+	x(.3),
+	x(.7)
 ]));
-function le(e, t, n) {
-	let r = 128 * M * Math.SQRT2, i = 1 - (n - .5) / 35, a = (t + .5) / 63, o = t / 63, [s, c, l] = e === p.lightness ? [
+function fe(e, t, n) {
+	let r = 128 * k * Math.SQRT2, i = 1 - (n - .5) / 35, a = (t + .5) / 63, o = t / 63, [s, c, l] = e === p.lightness ? [
 		100 * a,
 		r * .5,
-		N[2]
+		A[2]
 	] : e === p.chroma ? [
 		50,
-		N[1] * 2 * M * a,
-		N[2]
+		A[1] * 2 * k * a,
+		A[2]
 	] : [
 		50,
 		r * .5,
@@ -264,39 +264,39 @@ function le(e, t, n) {
 		l
 	];
 }
-function ue(e) {
-	let [t, n, r] = e, i = t, a = Math.cos(2 * Math.PI * r) * n, o = Math.sin(2 * Math.PI * r) * n, s = 1 - (Math.min(100, t) - i) / 100 * (Math.min(80, Math.max(0, t - 20)) / 80), c = i === 0 ? 1 : t / i * s * s * s, l = oe([
+function pe(e) {
+	let [t, n, r] = e, i = t, a = Math.cos(2 * Math.PI * r) * n, o = Math.sin(2 * Math.PI * r) * n, s = 1 - (Math.min(100, t) - i) / 100 * (Math.min(80, Math.max(0, t - 20)) / 80), c = i === 0 ? 1 : t / i * s * s * s, l = le([
 		t,
 		a * c,
 		o * c
-	]), u = (e) => Math.round(se(re(e)) * 255);
+	]), u = (e) => Math.round(ue(ie(e)) * 255);
 	return `rgb(${u(l[0])}, ${u(l[1])}, ${u(l[2])})`;
 }
-var P = /* @__PURE__ */ new Map();
-function de(e) {
-	let t = P.get(e);
+var j = /* @__PURE__ */ new Map();
+function me(e) {
+	let t = j.get(e);
 	if (t) return t;
 	let n = [];
-	for (let t = 0; t < 36; t++) for (let r = 0; r < 64; r++) n.push(ue(le(e, r, t)));
-	return P.set(e, n), n;
+	for (let t = 0; t < 36; t++) for (let r = 0; r < 64; r++) n.push(pe(fe(e, r, t)));
+	return j.set(e, n), n;
 }
 //#endregion
 //#region src/params.ts
-var F = "saturation-curve", I = `${F}.lab`, L = [
+var M = "saturation-curve", N = `${M}.lab`, P = [
 	"selectBy",
 	"mode",
 	"strength",
 	"interpolation",
 	"count",
 	"nodes"
-], R = (e) => `${I}.${e}`;
-function z(e) {
+], F = (e) => `${N}.${e}`;
+function I(e) {
 	let t = Array(40).fill(0);
 	return e.slice(0, 20).forEach((e, n) => {
 		t[2 * n] = e.x, t[2 * n + 1] = e.y;
 	}), t;
 }
-function fe({ x: e, y: t, dy: n }) {
+function he({ x: e, y: t, dy: n }) {
 	let r = Array(60).fill(0), i = Math.min(e.length, 20) - 1;
 	for (let a = 0; a < 20; a++) {
 		let o = Math.min(a, i);
@@ -304,111 +304,113 @@ function fe({ x: e, y: t, dy: n }) {
 	}
 	return r;
 }
-var B = (e) => fe(b(e));
-function V(e) {
+var L = (e) => he(y(e));
+function R(e) {
 	return {
-		[R("selectBy")]: e.selectBy,
-		[R("mode")]: e.mode,
-		[R("strength")]: h(e.strength),
-		[R("interpolation")]: e.interpolation,
-		[R("count")]: Math.min(e.nodes.length, 20),
-		[R("nodes")]: z(e.nodes)
+		[F("selectBy")]: e.selectBy,
+		[F("mode")]: e.mode,
+		[F("strength")]: h(e.strength),
+		[F("interpolation")]: e.interpolation,
+		[F("count")]: Math.min(e.nodes.length, 20),
+		[F("nodes")]: I(e.nodes)
 	};
 }
-function H(e, t, n) {
+function z(e, t, n) {
 	return Object.values(t).find((t) => t === e) ?? n;
 }
-function U(t) {
-	let n = t[R("strength")], r = t[R("count")], i = t[R("nodes")], a = Array.isArray(i) && i.length === 40 && i.every((e) => typeof e == "number" && Number.isFinite(e)) ? i : z(_.nodes), o = typeof r == "number" && Number.isFinite(r) ? Math.min(20, Math.max(1, Math.round(r))) : _.nodes.length, s = [];
+function B(t) {
+	let n = t[F("strength")], r = t[F("count")], i = t[F("nodes")], a = Array.isArray(i) && i.length === 40 && i.every((e) => typeof e == "number" && Number.isFinite(e)) ? i : I(_.nodes), o = typeof r == "number" && Number.isFinite(r) ? Math.min(20, Math.max(1, Math.round(r))) : _.nodes.length, s = [];
 	for (let e = 0; e < o; e++) s.push({
 		x: a[2 * e],
 		y: a[2 * e + 1]
 	});
 	return {
-		selectBy: H(t[R("selectBy")], p, _.selectBy),
-		mode: H(t[R("mode")], m, _.mode),
+		selectBy: z(t[F("selectBy")], p, _.selectBy),
+		mode: z(t[F("mode")], m, _.mode),
 		strength: typeof n == "number" && Number.isFinite(n) ? h(n) : _.strength,
-		interpolation: H(t[R("interpolation")], e, _.interpolation),
+		interpolation: z(t[F("interpolation")], e, _.interpolation),
 		nodes: s
 	};
 }
-var W = () => V(_), G, K;
-function pe(e) {
-	K = e, G = e.react;
+var V = () => R(_), H, U;
+function ge(e) {
+	U = e, H = e.react;
 }
 //#endregion
 //#region src/store.ts
-var q = null;
-function me() {
-	q = K.stores.create((e) => ({
+var W = null;
+function _e() {
+	W = U.stores.create((e) => ({
 		picking: !1,
 		picked: null,
 		setPicking: (t) => e({ picking: t }),
 		setPicked: (t) => e({ picked: t })
 	}));
 }
-function J() {
-	if (!q) throw Error("[saturation-curve] store() called before activate()");
-	return q;
+function G() {
+	if (!W) throw Error("[saturation-curve] store() called before activate()");
+	return W;
 }
 //#endregion
 //#region src/picker.ts
-function he(e, t) {
-	return ne(e, j([
-		S(t[0]),
-		S(t[1]),
-		S(t[2])
+function ve(e, t) {
+	return re(e, ce([
+		x(t[0]),
+		x(t[1]),
+		x(t[2])
 	]));
 }
-async function ge(e) {
+async function ye(e) {
 	try {
-		let t = await K.develop.sampleView(e, W());
-		if (!t || !J().getState().picking) return;
-		J().getState().setPicked(t), J().getState().setPicking(!1);
+		let t = await U.develop.sampleView(e, V());
+		if (!t || !G().getState().picking) return;
+		G().getState().setPicked(t), G().getState().setPicking(!1);
 	} catch (e) {
 		console.warn("[saturation-curve] pick failed:", e);
 	}
 }
-var _e = { onPress: (e) => void ge(e) };
-function ve() {
-	return J().subscribe((e, t) => {
-		e.picking !== t.picking && K.develop.setPickDrag(e.picking ? _e : null);
+var be = { onPress: (e) => void ye(e) };
+function xe() {
+	return G().subscribe((e, t) => {
+		e.picking !== t.picking && U.develop.setPickDrag(e.picking ? be : null);
 	});
 }
 //#endregion
 //#region src/Graph.tsx
-var ye = .95, be = .0025, xe = {
+var Se = .95, Ce = .0025, we = {
 	add: "add node",
 	move: "move node",
 	remove: "remove node",
 	flatten: "reset node"
-};
-function Se(e, t, n, r, i) {
-	let a = de(n.selectBy), o = t.width / 64, s = t.height / 36;
-	for (let n = 0; n < 36; n++) for (let r = 0; r < 64; r++) e.fillStyle = a[n * 64 + r], e.fillRect(t.left + r * o, t.top + n * s, o + .5, s + .5);
-	i !== null && (e.save(), e.globalAlpha = ye, e.fillStyle = r.surface0, e.fillRect(t.x(i) - 2, t.top, 4, t.height), e.fillStyle = r.textPrimary, e.fillRect(t.x(i) - 1, t.top, 2, t.height), e.restore());
+}, Te = (e) => `${e} node${e === 1 ? "" : "s"}`;
+function Ee(e, t, n, r, i) {
+	if (t.decorativeColour) {
+		let r = me(n.selectBy), i = t.width / 64, a = t.height / 36;
+		for (let n = 0; n < 36; n++) for (let o = 0; o < 64; o++) e.fillStyle = r[n * 64 + o], e.fillRect(t.left + o * i, t.top + n * a, i + .5, a + .5);
+	}
+	i !== null && (e.save(), e.globalAlpha = Se, e.fillStyle = r.surface0, e.fillRect(t.x(i) - 2, t.top, 4, t.height), e.fillStyle = r.textPrimary, e.fillRect(t.x(i) - 1, t.top, 2, t.height), e.restore());
 }
-function Ce() {
-	let { NodeCurveEditor: e } = K.components, t = K.develop.useParamScope(), n = U(t.getParams()), r = K.ui.useResolvedTokens(), i = J()((e) => t.maskId === null ? e.picked : null), a = i && he(n, i), o = () => U(t.getParams()), s = (e, n = {}) => t.setParams(V({
+function De() {
+	let { NodeCurveEditor: e } = U.components, t = U.develop.useParamScope(), n = B(t.getParams()), r = U.ui.useResolvedTokens(), i = G()((e) => t.maskId === null ? e.picked : null), a = i && ve(n, i), o = () => B(t.getParams()), s = (e, n = {}) => t.setParams(R({
 		...o(),
 		...n,
 		nodes: e
-	})), c = (e) => t.commit(`Saturation Curve ${e}`);
-	return /* @__PURE__ */ G.createElement(e, {
+	})), c = (e) => t.commit(`Saturation Curve ${e}`, { detail: Te(o().nodes.length) });
+	return /* @__PURE__ */ H.createElement(e, {
 		label: "Saturation curve",
 		nodes: n.nodes,
-		evaluate: te({
+		evaluate: ne({
 			...n,
 			strength: 0
 		}),
 		baseline: .5,
 		periodic: n.selectBy === p.hue,
-		minGap: be,
+		minGap: Ce,
 		minNodes: 1,
 		maxNodes: 20,
-		paintBackground: (e, t) => Se(e, t, n, r, a),
+		paintBackground: (e, t) => Ee(e, t, n, r, a),
 		onChange: (e) => s(e),
-		onCommit: (e) => c(xe[e]),
+		onCommit: (e) => c(we[e]),
 		onReset: () => {
 			s(g(o().selectBy), { interpolation: _.interpolation }), c("reset curve");
 		}
@@ -416,7 +418,7 @@ function Ce() {
 }
 //#endregion
 //#region src/Panel.tsx
-var we = [
+var K = [
 	{
 		value: String(p.lightness),
 		label: "Lightness"
@@ -429,13 +431,13 @@ var we = [
 		value: String(p.hue),
 		label: "Hue"
 	}
-], Te = [{
+], Oe = [{
 	value: String(m.smooth),
 	label: "Smooth"
 }, {
 	value: String(m.strong),
 	label: "Strong"
-}], Ee = [
+}], ke = [
 	{
 		value: String(e.cubic),
 		label: "Cubic spline"
@@ -449,38 +451,38 @@ var we = [
 		label: "Monotonic spline"
 	}
 ];
-function Y() {
-	let { Slider: e } = K.components, { Field: t, PickerButton: n, Select: r, Stack: i } = K.ui, a = K.develop.useParamScope(), o = a.maskId !== null, s = J()((e) => e.picking), c = K.develop.usePickDragHeld();
-	G.useEffect(() => {
-		s && !c && J().getState().setPicking(!1);
-	}, [s, c]), G.useEffect(() => o ? void 0 : () => J().getState().setPicking(!1), [o]);
-	let l = U(a.getParams()), u = () => U(a.getParams()), d = (e) => a.setParams(V(e)), f = (e) => a.commit(`Saturation Curve ${e}`), p = (e, n, i, a) => /* @__PURE__ */ G.createElement(t, { label: e }, /* @__PURE__ */ G.createElement(r, {
+function q() {
+	let { Slider: e } = U.components, { Field: t, PickerButton: n, Select: r, Stack: i } = U.ui, a = U.develop.useParamScope(), o = a.maskId !== null, s = G()((e) => e.picking), c = U.develop.usePickDragHeld();
+	H.useEffect(() => {
+		s && !c && G().getState().setPicking(!1);
+	}, [s, c]), H.useEffect(() => o ? void 0 : () => G().getState().setPicking(!1), [o]);
+	let l = B(a.getParams()), u = () => B(a.getParams()), d = (e) => a.setParams(R(e)), f = (e, t) => a.commit(`Saturation Curve ${e}`, t ? { detail: t } : void 0), p = (e, n, i, a) => /* @__PURE__ */ H.createElement(t, { label: e }, /* @__PURE__ */ H.createElement(r, {
 		ariaLabel: e,
 		value: String(n),
 		options: i,
 		onChange: (e) => a(Number(e))
 	}));
-	return /* @__PURE__ */ G.createElement(i, {
+	return /* @__PURE__ */ H.createElement(i, {
 		gap: 6,
 		style: o ? void 0 : { padding: 12 }
-	}, o ? null : /* @__PURE__ */ G.createElement(n, {
+	}, o ? null : /* @__PURE__ */ H.createElement(n, {
 		active: s,
 		title: "Mark a colour from the image on the curve (Esc cancels)",
-		onClick: () => J().getState().setPicking(!s)
-	}), /* @__PURE__ */ G.createElement(Ce, null), p("Select by", l.selectBy, we, (e) => {
+		onClick: () => G().getState().setPicking(!s)
+	}), /* @__PURE__ */ H.createElement(De, null), p("Select by", l.selectBy, K, (e) => {
 		if (e === l.selectBy) return;
 		let t = e;
 		d({
 			..._,
 			selectBy: t,
 			nodes: g(t)
-		}), f("select by");
-	}), p("Process mode", l.mode, Te, (e) => {
+		}), f("select by", K.find((e) => e.value === String(t))?.label);
+	}), p("Process mode", l.mode, Oe, (e) => {
 		d({
 			...u(),
 			mode: e
 		}), f("process mode");
-	}), /* @__PURE__ */ G.createElement(e, {
+	}), /* @__PURE__ */ H.createElement(e, {
 		label: "Mix",
 		value: h(l.strength),
 		min: -200,
@@ -492,7 +494,7 @@ function Y() {
 			strength: e
 		}),
 		onCommit: () => f("mix")
-	}), p("Interpolation method", l.interpolation, Ee, (e) => {
+	}), p("Interpolation method", l.interpolation, ke, (e) => {
 		d({
 			...u(),
 			interpolation: e
@@ -501,11 +503,11 @@ function Y() {
 }
 //#endregion
 //#region src/stage.ts
-function X(e) {
+function J(e) {
 	let t = e.toPrecision(10);
 	return t.includes("e") ? e.toFixed(12) : t;
 }
-function De(e) {
+function Y(e) {
 	return `mat3(${[
 		0,
 		3,
@@ -516,9 +518,9 @@ function De(e) {
 		2,
 		5,
 		8
-	].map((t) => X(e[t])).join(", ")})`;
+	].map((t) => J(e[t])).join(", ")})`;
 }
-var Oe = "20", ke = X(T), Ae = X(D), je = X(E), Me = `vec3(${C.map(X).join(", ")})`, Ne = X(ee), Z = X(2 * Math.PI), Pe = X(1 / (128 * Math.SQRT2)), Fe = `
+var Ae = "20", je = J(w), Me = J(E), X = J(T), Ne = `vec3(${S.map(J).join(", ")})`, Pe = J(te), Z = J(2 * Math.PI), Fe = J(1 / (128 * Math.SQRT2)), Ie = `
 vec3 scDecode(vec3 y) {
   vec3 a = abs(y);
   return sign(y) * mix(a / 12.92, pow((a + 0.055) / 1.055, vec3(2.4)), step(0.04045, a));
@@ -528,23 +530,23 @@ vec3 scEncode(vec3 x) {
   return sign(x) * mix(a * 12.92, 1.055 * pow(a, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, a));
 }
 float scF(float t) {
-  return t > ${ke} ? pow(t, 1.0 / 3.0) : (${je} * t + 16.0) / 116.0;
+  return t > ${je} ? pow(t, 1.0 / 3.0) : (${X} * t + 16.0) / 116.0;
 }
 float scFInv(float f) {
-  return f > ${Ae} ? f * f * f : (116.0 * f - 16.0) / ${je};
+  return f > ${Me} ? f * f * f : (116.0 * f - 16.0) / ${X};
 }
 vec3 scLab(vec3 rgb) {
-  const mat3 toXyz = ${De(w)};
-  vec3 r = (toXyz * rgb) / ${Me};
+  const mat3 toXyz = ${Y(C)};
+  vec3 r = (toXyz * rgb) / ${Ne};
   vec3 f = vec3(scF(r.x), scF(r.y), scF(r.z));
   return vec3(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z));
 }
 vec3 scRgb(vec3 lab) {
-  const mat3 toRgb = ${De(ae)};
+  const mat3 toRgb = ${Y(oe)};
   float fy = (lab.x + 16.0) / 116.0;
   float fx = lab.y / 500.0 + fy;
   float fz = fy - lab.z / 200.0;
-  return toRgb * (vec3(scFInv(fx), scFInv(fy), scFInv(fz)) * ${Me});
+  return toRgb * (vec3(scFInv(fx), scFInv(fy), scFInv(fz)) * ${Ne});
 }
 
 // The selector process_v3 (smooth) or process_v1 (strong) reads the curve at.
@@ -553,7 +555,7 @@ float scSelect(vec3 lab, int axis, int how) {
   float turn = chroma > 0.0 ? atan(lab.z, lab.y) : 0.0;
   if (how == ${m.strong}) {
     float s = axis == ${p.lightness} ? lab.x * 0.01
-      : axis == ${p.chroma} ? chroma * ${Pe}
+      : axis == ${p.chroma} ? chroma * ${Fe}
       : (turn > 0.0 ? turn / ${Z} : 1.0 - abs(turn) / ${Z});
     return clamp(s, 0.0, 1.0);
   }
@@ -577,12 +579,12 @@ float scPiece(vec3 a, vec3 b, float h, float v) {
 float scTable(float y) {
   return floor(clamp(y, 0.0, 1.0) * 65535.0 + 0.5) / 65536.0;
 }
-`, Ie = `
+`, Le = `
 {
   if (active != 0) {
-    int scN = clamp(count, 1, ${Oe});
+    int scN = clamp(count, 1, ${Ae});
     vec3 scPix = scLab(scDecode(c));
-    float scV = clamp(scSelect(scPix, selectBy, mode) * ${Ne}, 0.0, 1.0);
+    float scV = clamp(scSelect(scPix, selectBy, mode) * ${Pe}, 0.0, 1.0);
     bool scWrap = selectBy == ${p.hue};
     vec3 scFirst = knots[0];
     vec3 scLast = knots[scN - 1];
@@ -597,7 +599,7 @@ float scTable(float y) {
         if (scV < scFirst.x) scV += 1.0;
       }
       int scAbove = scN;
-      for (int scK = 0; scK < ${Oe}; scK++) {
+      for (int scK = 0; scK < ${Ae}; scK++) {
         if (scK >= scN) break;
         if (knots[scK].x > scV) { scAbove = scK; break; }
       }
@@ -611,7 +613,7 @@ float scTable(float y) {
     c = scEncode(scRgb(scPix));
   }
 }
-`, Le = {
+`, Re = {
 	selectBy: {
 		min: 0,
 		max: 2,
@@ -637,7 +639,19 @@ float scTable(float y) {
 		max: 20,
 		step: 1
 	}
-}, Re = { nodes: "vec2" }, ze = {
+}, ze = { nodes: "vec2" }, Be = {
+	selectBy: { options: [
+		"Lightness",
+		"Chroma",
+		"Hue"
+	] },
+	mode: { options: ["Smooth", "Strong"] },
+	interpolation: { options: [
+		"Cubic spline",
+		"Centripetal spline",
+		"Monotonic spline"
+	] }
+}, Ve = {
 	selectBy: "select by",
 	mode: "process mode",
 	strength: "mix",
@@ -645,30 +659,31 @@ float scTable(float y) {
 	count: "nodes",
 	nodes: "curve"
 };
-function Be() {
-	let e = V(_);
+function He() {
+	let e = R(_);
 	return [
-		...L.map((t) => {
-			let n = e[R(t)], r = Le[t], i = Re[t];
+		...P.map((t) => {
+			let n = e[F(t)], r = Re[t], i = ze[t];
 			return i ? {
 				key: t,
 				glslType: i,
 				length: 20,
 				default: n,
-				label: ze[t]
+				label: Ve[t]
 			} : {
 				key: t,
 				glslType: t === "strength" ? "float" : "int",
 				default: n,
-				label: ze[t],
-				...r ? { range: r } : {}
+				label: Ve[t],
+				...r ? { range: r } : {},
+				...Be[t] ? { display: Be[t] } : {}
 			};
 		}),
 		{
 			key: "knots",
 			glslType: "vec3",
 			length: 20,
-			default: B(_),
+			default: L(_),
 			derived: !0
 		},
 		{
@@ -679,29 +694,29 @@ function Be() {
 		}
 	];
 }
-function Ve(e) {
+function Ue(e) {
 	let { count: t, nodes: n } = e;
 	if (typeof t != "number" || !Array.isArray(n)) return { active: 1 };
 	let r = Number.isFinite(t) ? Math.min(20, Math.max(1, Math.ceil(t))) : 20;
 	for (let e = 0; e < r; e++) if (Math.fround(n[2 * e + 1] ?? 0) !== .5) return { active: 1 };
 	return { active: 0 };
 }
-function He(e) {
+function We(e) {
 	return {
-		knots: B(U(Object.fromEntries(L.map((t) => [R(t), e[t]])))),
-		...Ve(e)
+		knots: L(B(Object.fromEntries(P.map((t) => [F(t), e[t]])))),
+		...Ue(e)
 	};
 }
-function Ue() {
+function Ge() {
 	return {
-		id: I,
+		id: N,
 		name: "Saturation Curve",
 		phase: "display-adjust",
 		space: { encoding: "perceptual" },
-		glsl: Ie,
-		helpers: Fe,
-		uniforms: Be(),
-		deriveUniforms: He,
+		glsl: Le,
+		helpers: Ie,
+		uniforms: He(),
+		deriveUniforms: We,
 		dormantWhen: { active: 0 },
 		presetScope: "global",
 		mask: { maskable: !0 },
@@ -710,45 +725,45 @@ function Ue() {
 }
 //#endregion
 //#region src/index.tsx
-var We = `${F}.panel`, Q = null, $ = [];
-function Ge() {
-	let e = K.stores.useDevelopStore.getState();
-	e.setDynParams(W()), e.commitEdit("Saturation Curve reset");
+var Ke = `${M}.panel`, Q = null, $ = [];
+function qe() {
+	let e = U.stores.useDevelopStore.getState();
+	e.setDynParams(V()), e.commitEdit("Saturation Curve reset", { detail: "All settings" });
 }
-function Ke(e) {
-	pe(e), me(), Q = e, e.registerProcessingStage(Ue()), e.registerPanel({
-		id: We,
+function Je(e) {
+	ge(e), _e(), Q = e, e.registerProcessingStage(Ge()), e.registerPanel({
+		id: Ke,
 		title: "Saturation Curve",
-		component: Y,
+		component: q,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: Ge,
+		onReset: qe,
 		mask: {
-			component: Y,
-			owns: L.map(R)
+			component: q,
+			owns: P.map(F)
 		}
-	}), $ = [ve(), e.stores.useDevelopStore.subscribe((e, t) => {
-		e.photoId !== t.photoId && J().getState().setPicked(null);
+	}), $ = [xe(), e.stores.useDevelopStore.subscribe((e, t) => {
+		e.photoId !== t.photoId && G().getState().setPicked(null);
 	})];
 }
-function qe() {
+function Ye() {
 	let e = Q;
 	if (e) {
 		Q = null;
 		for (let e of $) e();
 		$ = [];
 		try {
-			e.unregisterProcessingStage(I);
+			e.unregisterProcessingStage(N);
 		} catch (e) {
 			console.warn("[saturation-curve] deactivate failed:", e);
 		}
 	}
 }
 //#endregion
-export { We as PANEL_ID, Ke as activate, qe as deactivate };
+export { Ke as PANEL_ID, Je as activate, Ye as deactivate };
 
 //# sourceMappingURL=index.js.map

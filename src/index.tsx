@@ -22,7 +22,7 @@ let releases: (() => void)[] = [];
 function reset(): void {
   const dev = api.stores.useDevelopStore.getState();
   dev.setDynParams(resetPatch());
-  void dev.commitEdit("Saturation Curve reset");
+  void dev.commitEdit("Saturation Curve reset", { detail: "All settings" });
 }
 
 export function activate(host: SafelightAPI): void {
