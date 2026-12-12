@@ -63,7 +63,11 @@ centre line. While every node sits on the centre line the stage is left out
 of the render, so the photo comes out bit for bit unchanged, and the dock
 header's *Reset to defaults* gives that back.
 
-Needs Safelight 3.2.10 or later.
+Needs Safelight 3.2.11 or later.
+
+## Languages
+
+From 1.2.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
 
 ## The math
 

@@ -1,0 +1,17 @@
+{
+  "Saturation Curve": "飽和度曲線",
+  "Saturation curve": "飽和度曲線",
+  "Mark a colour from the image on the curve (Esc cancels)": "在曲線上標記影像中的顏色（Esc 取消）",
+  "Select by": "選取依據",
+  "Lightness": "明度",
+  "Chroma": "彩度",
+  "Hue": "色相",
+  "Process mode": "處理模式",
+  "Smooth": "平滑",
+  "Strong": "強烈",
+  "Mix": "混合",
+  "Interpolation method": "內插方法",
+  "Cubic spline": "三次樣條",
+  "Centripetal spline": "向心樣條",
+  "Monotonic spline": "單調樣條"
+}

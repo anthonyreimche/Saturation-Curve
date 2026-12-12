@@ -46,6 +46,7 @@ export function SaturationCurvePanel() {
   const { Slider } = api.components;
   const { Field, PickerButton, Select, Stack } = api.ui;
   const scope = api.develop.useParamScope();
+  const t = api.i18n.useT();
   const inMask = scope.maskId !== null;
   const picking = store()((s) => s.picking);
   const holdsPickDrag = api.develop.usePickDragHeld();
@@ -60,8 +61,13 @@ export function SaturationCurvePanel() {
   const commit = (what: string, detail?: string) => scope.commit(`Saturation Curve ${what}`, detail ? { detail } : undefined);
 
   const choice = (label: string, value: number, options: { value: string; label: string }[], pick: (v: number) => void) => (
-    <Field label={label}>
-      <Select ariaLabel={label} value={String(value)} options={options} onChange={(v) => pick(Number(v))} />
+    <Field label={t(label)}>
+      <Select
+        ariaLabel={t(label)}
+        value={String(value)}
+        options={options.map((o) => ({ value: o.value, label: t(o.label) }))}
+        onChange={(v) => pick(Number(v))}
+      />
     </Field>
   );
 
@@ -71,7 +77,7 @@ export function SaturationCurvePanel() {
       {inMask ? null : (
         <PickerButton
           active={picking}
-          title="Mark a colour from the image on the curve (Esc cancels)"
+          title={t("Mark a colour from the image on the curve (Esc cancels)")}
           onClick={() => store().getState().setPicking(!picking)}
         />
       )}
@@ -87,7 +93,7 @@ export function SaturationCurvePanel() {
         commit("process mode");
       })}
       <Slider
-        label="Mix"
+        label={t("Mix")}
         value={snapStrength(p.strength)}
         min={-STRENGTH_LIMIT}
         max={STRENGTH_LIMIT}

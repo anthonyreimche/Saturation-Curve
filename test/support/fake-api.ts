@@ -36,7 +36,7 @@ import { EXT_ID as EXTENSION_ID } from "../../src/params";
 /** The members of SafelightAPI this fake implements, typed against the real thing. */
 type FakeMembers = Pick<
   SafelightAPI,
-  "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage"
+  "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage" | "i18n"
 > & {
   components: Pick<SafelightAPI["components"], "Slider" | "NodeCurveEditor">;
   develop: Pick<SafelightAPI["develop"], "useParamScope" | "setPickDrag" | "usePickDragHeld" | "sampleView">;
@@ -76,9 +76,23 @@ export interface Rig {
   openPhoto(id: string): void;
   /** Makes useParamScope answer as a mask's Adjust copy (an id) or the dock's (null). */
   setMask(maskId: string | null): void;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
 
-export function fakeApi(initial: Record<string, unknown> = {}): Rig {
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+
+export function fakeApi(
+  initial: Record<string, unknown> = {},
+  { language = "en", messages = {} as Record<string, string> } = {},
+): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const commits: string[] = [];
@@ -156,6 +170,13 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       for (const u of c.uniforms) defaults.set(`${c.id}.${u.key}`, u.default);
     },
     unregisterProcessingStage: (id) => void unregistered.push(id),
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     components: { Slider, NodeCurveEditor },
     develop: {
       useParamScope,
@@ -184,6 +205,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     releasePickDrag: () => pick.setState({ tool: null }),
     answerSample: (rgb) => void (sampleAnswer = rgb),
     samples,
+    asked,
     openPhoto: (id) => develop.setState({ photoId: id }),
     select: (label) => {
       const props = selectProps.get(label);

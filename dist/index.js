@@ -391,13 +391,13 @@ function Ee(e, t, n, r, i) {
 	i !== null && (e.save(), e.globalAlpha = Se, e.fillStyle = r.surface0, e.fillRect(t.x(i) - 2, t.top, 4, t.height), e.fillStyle = r.textPrimary, e.fillRect(t.x(i) - 1, t.top, 2, t.height), e.restore());
 }
 function De() {
-	let { NodeCurveEditor: e } = U.components, t = U.develop.useParamScope(), n = B(t.getParams()), r = U.ui.useResolvedTokens(), i = G()((e) => t.maskId === null ? e.picked : null), a = i && ve(n, i), o = () => B(t.getParams()), s = (e, n = {}) => t.setParams(R({
-		...o(),
+	let { NodeCurveEditor: e } = U.components, t = U.develop.useParamScope(), n = B(t.getParams()), r = U.ui.useResolvedTokens(), i = U.i18n.useT(), a = G()((e) => t.maskId === null ? e.picked : null), o = a && ve(n, a), s = () => B(t.getParams()), c = (e, n = {}) => t.setParams(R({
+		...s(),
 		...n,
 		nodes: e
-	})), c = (e) => t.commit(`Saturation Curve ${e}`, { detail: Te(o().nodes.length) });
+	})), l = (e) => t.commit(`Saturation Curve ${e}`, { detail: Te(s().nodes.length) });
 	return /* @__PURE__ */ H.createElement(e, {
-		label: "Saturation curve",
+		label: i("Saturation curve"),
 		nodes: n.nodes,
 		evaluate: ne({
 			...n,
@@ -408,11 +408,11 @@ function De() {
 		minGap: Ce,
 		minNodes: 1,
 		maxNodes: 20,
-		paintBackground: (e, t) => Ee(e, t, n, r, a),
-		onChange: (e) => s(e),
-		onCommit: (e) => c(we[e]),
+		paintBackground: (e, t) => Ee(e, t, n, r, o),
+		onChange: (e) => c(e),
+		onCommit: (e) => l(we[e]),
 		onReset: () => {
-			s(g(o().selectBy), { interpolation: _.interpolation }), c("reset curve");
+			c(g(s().selectBy), { interpolation: _.interpolation }), l("reset curve");
 		}
 	});
 }
@@ -452,53 +452,56 @@ var K = [
 	}
 ];
 function q() {
-	let { Slider: e } = U.components, { Field: t, PickerButton: n, Select: r, Stack: i } = U.ui, a = U.develop.useParamScope(), o = a.maskId !== null, s = G()((e) => e.picking), c = U.develop.usePickDragHeld();
+	let { Slider: e } = U.components, { Field: t, PickerButton: n, Select: r, Stack: i } = U.ui, a = U.develop.useParamScope(), o = U.i18n.useT(), s = a.maskId !== null, c = G()((e) => e.picking), l = U.develop.usePickDragHeld();
 	H.useEffect(() => {
-		s && !c && G().getState().setPicking(!1);
-	}, [s, c]), H.useEffect(() => o ? void 0 : () => G().getState().setPicking(!1), [o]);
-	let l = B(a.getParams()), u = () => B(a.getParams()), d = (e) => a.setParams(R(e)), f = (e, t) => a.commit(`Saturation Curve ${e}`, t ? { detail: t } : void 0), p = (e, n, i, a) => /* @__PURE__ */ H.createElement(t, { label: e }, /* @__PURE__ */ H.createElement(r, {
-		ariaLabel: e,
+		c && !l && G().getState().setPicking(!1);
+	}, [c, l]), H.useEffect(() => s ? void 0 : () => G().getState().setPicking(!1), [s]);
+	let u = B(a.getParams()), d = () => B(a.getParams()), f = (e) => a.setParams(R(e)), p = (e, t) => a.commit(`Saturation Curve ${e}`, t ? { detail: t } : void 0), m = (e, n, i, a) => /* @__PURE__ */ H.createElement(t, { label: o(e) }, /* @__PURE__ */ H.createElement(r, {
+		ariaLabel: o(e),
 		value: String(n),
-		options: i,
+		options: i.map((e) => ({
+			value: e.value,
+			label: o(e.label)
+		})),
 		onChange: (e) => a(Number(e))
 	}));
 	return /* @__PURE__ */ H.createElement(i, {
 		gap: 6,
-		style: o ? void 0 : { padding: 12 }
-	}, o ? null : /* @__PURE__ */ H.createElement(n, {
-		active: s,
-		title: "Mark a colour from the image on the curve (Esc cancels)",
-		onClick: () => G().getState().setPicking(!s)
-	}), /* @__PURE__ */ H.createElement(De, null), p("Select by", l.selectBy, K, (e) => {
-		if (e === l.selectBy) return;
+		style: s ? void 0 : { padding: 12 }
+	}, s ? null : /* @__PURE__ */ H.createElement(n, {
+		active: c,
+		title: o("Mark a colour from the image on the curve (Esc cancels)"),
+		onClick: () => G().getState().setPicking(!c)
+	}), /* @__PURE__ */ H.createElement(De, null), m("Select by", u.selectBy, K, (e) => {
+		if (e === u.selectBy) return;
 		let t = e;
-		d({
+		f({
 			..._,
 			selectBy: t,
 			nodes: g(t)
-		}), f("select by", K.find((e) => e.value === String(t))?.label);
-	}), p("Process mode", l.mode, Oe, (e) => {
-		d({
-			...u(),
+		}), p("select by", K.find((e) => e.value === String(t))?.label);
+	}), m("Process mode", u.mode, Oe, (e) => {
+		f({
+			...d(),
 			mode: e
-		}), f("process mode");
+		}), p("process mode");
 	}), /* @__PURE__ */ H.createElement(e, {
-		label: "Mix",
-		value: h(l.strength),
+		label: o("Mix"),
+		value: h(u.strength),
 		min: -200,
 		max: 200,
 		step: 1,
 		defaultValue: 0,
-		onChange: (e) => d({
-			...u(),
+		onChange: (e) => f({
+			...d(),
 			strength: e
 		}),
-		onCommit: () => f("mix")
-	}), p("Interpolation method", l.interpolation, ke, (e) => {
-		d({
-			...u(),
+		onCommit: () => p("mix")
+	}), m("Interpolation method", u.interpolation, ke, (e) => {
+		f({
+			...d(),
 			interpolation: e
-		}), f("interpolation");
+		}), p("interpolation");
 	}));
 }
 //#endregion

@@ -1,0 +1,17 @@
+{
+  "Saturation Curve": "Courbe de saturation",
+  "Saturation curve": "Courbe de saturation",
+  "Mark a colour from the image on the curve (Esc cancels)": "Marquer sur la courbe une couleur de l'image (Échap pour annuler)",
+  "Select by": "Sélectionner par",
+  "Lightness": "Luminosité",
+  "Chroma": "Chroma",
+  "Hue": "Teinte",
+  "Process mode": "Mode de traitement",
+  "Smooth": "Doux",
+  "Strong": "Fort",
+  "Mix": "Mélange",
+  "Interpolation method": "Méthode d'interpolation",
+  "Cubic spline": "Spline cubique",
+  "Centripetal spline": "Spline centripète",
+  "Monotonic spline": "Spline monotone"
+}

@@ -54,6 +54,7 @@ export function SaturationGraph() {
   const scope = api.develop.useParamScope();
   const p = readParams(scope.getParams());
   const ink = api.ui.useResolvedTokens();
+  const t = api.i18n.useT();
   const picked = store()((s) => (scope.maskId === null ? s.picked : null));
   const pickedAt = picked && pickedX(p, picked);
 
@@ -64,7 +65,7 @@ export function SaturationGraph() {
 
   return (
     <NodeCurveEditor
-      label="Saturation curve"
+      label={t("Saturation curve")}
       nodes={p.nodes}
       evaluate={curveOf({ ...p, strength: 0 })}
       baseline={0.5}
